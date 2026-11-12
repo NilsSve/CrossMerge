@@ -20,28 +20,29 @@ Class cIndexArrayFromString is an Array
         Forward Send End_Construct_Object
     End_Procedure 
 
+    // Fills the array from the field numbers in sValue, separated by spaces - one or more.
+    // (Until 2026-11-12 two spaces in a row read field 0, removed nothing and never left the loop.)
     Procedure DoFillArray String sValue
-        Integer iField iPos
-    
+        Integer iPos
+        String sField
+
         Send Delete_Data  // Delete old array items.
         Move (Trim(sValue)) to sValue
-        If (Length(sValue) = 0) Begin
-            Procedure_Return
-        End
-        Repeat
-            Move (Pos(" ", sValue))                              to iPos
-            If not iPos Begin
-                Move sValue                              to iField // Then only one field.
+        While (Length(sValue) > 0)
+            Move (Pos(" ", sValue)) to iPos
+            If (iPos = 0) Begin
+                // The last field number.
+                Move sValue to sField
+                Move "" to sValue
             End
-            If not iPos Break
             Else Begin
-                Move (Mid(sValue, (iPos - 1), 1))                  to iField // Get the field number
-                Move (Replace((String(iField) + " "), sValue, '')) to sValue // and remove it from the string.
-            End 
-            Set Array_Value Item (Item_Count(Self)) to iField
-        Until (not(Pos(" ", sValue)))
-        Set Array_Value Item (Item_Count(Self))   to (Trim(sValue))
-    End_Procedure  
+                // The field number in front, and the rest without the spaces after it.
+                Move (Left(sValue, (iPos - 1))) to sField
+                Move (Trim(Right(sValue, (Length(sValue) - iPos)))) to sValue
+            End
+            Set Array_Value Item (Item_Count(Self)) to (Integer(sField))
+        Loop
+    End_Procedure
 
     Procedure Dump
         Integer iCount iItems iIndexField

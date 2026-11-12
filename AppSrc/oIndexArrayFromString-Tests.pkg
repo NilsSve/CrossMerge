@@ -1,8 +1,5 @@
 // oIndexArrayFromString-Tests.pkg - cIndexArrayFromString: the field numbers of an index, read from a string
-// such as "3 1 2" (one space between the numbers).
-//
-// Not covered, on purpose: two spaces in a row. The loop then reads field 0, removes nothing and never ends,
-// so a test of it would hang the run.
+// such as "3 1 2".
 
 Use DFUnit\Fixturing\Fixture.pkg
 Use cIndexArrayFromString.pkg
@@ -64,6 +61,13 @@ Object oIndexArrayFromString_Tests is a cTestFixture
     Procedure Test_A_Number_That_Also_Ends_A_Later_One
         Send DoFillArray of (phoArray(Self)) "2 12 22"
         Send AssertSAreEqual "2,12,22" (ArrayAsText(Self)) "2, then 12, then 22."
+    End_Procedure
+
+    // Until 2026-11-12 two spaces in a row read field 0, removed nothing and never left the loop.
+    { Published=True }
+    Procedure Test_More_Than_One_Space_Between_The_Numbers
+        Send DoFillArray of (phoArray(Self)) "3  1   2"
+        Send AssertSAreEqual "3,1,2" (ArrayAsText(Self)) "Two and three spaces."
     End_Procedure
 
     { Published=True }
