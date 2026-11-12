@@ -1,0 +1,62 @@
+// oSettingsLists-Tests.pkg - cSynchFlagsArray and cConstraintsArray: the two settings kept as one string with
+// the items separated by "|", read back into an array of a given number of items.
+
+Use DFUnit\Fixturing\Fixture.pkg
+Use cSynchFlagsArray.pkg
+Use cConstraintsArray.pkg
+
+Object oSettingsLists_Tests is a cTestFixture
+    Set psTestFixtureName to "cSynchFlagsArray and cConstraintsArray - items separated by |"
+
+    // The items of an array as "a/b/c", so a failure shows what came out.
+    Function ItemsAsText Handle hoArray Returns String
+        Integer iCount iItems
+        String sText sValue
+
+        Get Item_Count of hoArray to iItems
+        Move "" to sText
+        For iCount from 0 to (iItems - 1)
+            Get String_Value of hoArray Item iCount to sValue
+            If (iCount > 0) Begin
+                Move (sText + "/") to sText
+            End
+            Move (sText + sValue) to sText
+        Loop
+        Function_Return sText
+    End_Function
+
+    { Published=True }
+    Procedure Test_SynchFlags_Three_Items
+        Handle hoArray
+
+        Get Create (RefClass(cSynchFlagsArray)) to hoArray
+        Send DoFillArray of hoArray "Y|N|Y" 3
+        Send AssertSAreEqual "Y/N/Y" (ItemsAsText(Self, hoArray)) "Three flags."
+        Send Destroy of hoArray
+    End_Procedure
+
+    { Published=True }
+    Procedure Test_SynchFlags_Empty_String_Gives_No_Items
+        Handle hoArray
+        Integer iItems
+
+        Get Create (RefClass(cSynchFlagsArray)) to hoArray
+        Send DoFillArray of hoArray "Y|N" 2
+        Send DoFillArray of hoArray "   " 2
+        Get Item_Count of hoArray to iItems
+        Send AssertIAreEqual 0 iItems "An empty string clears what was there."
+        Send Destroy of hoArray
+    End_Procedure
+
+    // A constraint is a whole expression; only "|" separates two of them.
+    { Published=True }
+    Procedure Test_Constraints_Keep_Their_Spaces
+        Handle hoArray
+
+        Get Create (RefClass(cConstraintsArray)) to hoArray
+        Send DoFillArray of hoArray "Customer.Status = 'A'|Customer.Balance > 0" 2
+        Send AssertSAreEqual "Customer.Status = 'A'/Customer.Balance > 0" (ItemsAsText(Self, hoArray)) "Two constraints."
+        Send Destroy of hoArray
+    End_Procedure
+
+End_Object

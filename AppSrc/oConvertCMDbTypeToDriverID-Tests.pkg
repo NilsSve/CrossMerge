@@ -1,0 +1,29 @@
+// oConvertCMDbTypeToDriverID-Tests.pkg - ConvertCMDbTypeToDriverID (SyncFuncs.pkg): the database driver a
+// CrossMerge database type is opened with. MySQL, Oracle and PostgreSQL all go through the ODBC driver.
+
+Use DFUnit\Fixturing\Fixture.pkg
+// SyncFuncs.pkg calls the DUF function library (ghoDbUpdateFunctionLibrary) but Uses only its .h file;
+// the programs bring the library in themselves, and so does this one.
+Use cDbUpdateFunctionLibrary.pkg
+Use SyncFuncs.pkg
+
+Object oConvertCMDbTypeToDriverID_Tests is a cTestFixture
+    Set psTestFixtureName to "ConvertCMDbTypeToDriverID - database type to driver"
+
+    { Published=True }
+    Procedure Test_Each_Database_Type
+        Send AssertSAreEqual DATAFLEX_ID (ConvertCMDbTypeToDriverID(EN_DbTypeDataFlex))  "DataFlex."
+        Send AssertSAreEqual MSSQLDRV_ID (ConvertCMDbTypeToDriverID(EN_DbTypeMSSQL))     "MS SQL Server."
+        Send AssertSAreEqual DB2_DRV_ID  (ConvertCMDbTypeToDriverID(EN_DbTypeDB2))       "DB2."
+        Send AssertSAreEqual ODBC_DRV_ID (ConvertCMDbTypeToDriverID(EN_DbTypeMySQL))     "MySQL, through ODBC."
+        Send AssertSAreEqual ODBC_DRV_ID (ConvertCMDbTypeToDriverID(EN_DbTypeOracle))    "Oracle, through ODBC."
+        Send AssertSAreEqual ODBC_DRV_ID (ConvertCMDbTypeToDriverID(EN_DbTypePostgre))   "PostgreSQL, through ODBC."
+        Send AssertSAreEqual DFBTRDRV_ID (ConvertCMDbTypeToDriverID(EN_DbTypePervasive)) "Pervasive."
+    End_Procedure
+
+    { Published=True }
+    Procedure Test_An_Unknown_Type_Opens_As_DataFlex
+        Send AssertSAreEqual DATAFLEX_ID (ConvertCMDbTypeToDriverID(999)) "Not a known type."
+    End_Procedure
+
+End_Object

@@ -14,14 +14,15 @@ REM      makes Libraries\ a JUNCTION to that pool. One shared, editable copy:
 REM      a fix made in a library here is a fix in the pool.
 REM
 REM    * Otherwise it CLONES the libraries it needs (DFAbout, DUF,
-REM      RDCToolsLib, vwin32fh) into this workspace's own Libraries\ folder -
+REM      RDCToolsLib, vwin32fh, and DFUnit for the unit tests) into this
+REM      workspace's own Libraries\ folder -
 REM      isolated, self-contained, and it never writes anywhere outside this
 REM      workspace, so it cannot disturb libraries you already have elsewhere.
 REM      DUF is cloned from Library-DUF (the current framework repo; the old
 REM      DbUpdateFramework repo is superseded by it).
 REM
 REM  Note: DFAbout, RDCToolsLib and vwin32fh used to arrive indirectly, nested
-REM  inside DUF. DUF no longer carries them, so this workspace declares all five
+REM  inside DUF. DUF no longer carries them, so this workspace declares them all
 REM  itself - which is also what its own source has always used (cRDC* classes,
 REM  vWin32fh.pkg and the About dialog).
 REM
@@ -67,7 +68,7 @@ if exist "..\Libraries\.rdc-library-pool" (
     REM --------------------------------------------------------------- isolated
     REM No shared pool. Clone the flat library set into this workspace's own
     REM Libraries\ - never writes outside this workspace.
-    for %%N in (DFAbout DUF RDCToolsLib vwin32fh) do (
+    for %%N in (DFAbout DUF RDCToolsLib vwin32fh DFUnit) do (
         if not exist "Libraries\%%N\.git" (
             echo Cloning %%N into Libraries\ ...
             git clone https://github.com/NilsSve/Library-%%N.git "Libraries\%%N"

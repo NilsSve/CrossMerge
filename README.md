@@ -20,7 +20,8 @@ CrossMerge was compiled using DataFlex version 2024 and requires a DataFlex 2024
 
 ## Setup after cloning
 
-The libraries this workspace uses (DFAbout, DUF, RDCToolsLib, vwin32fh) are **not**
+The libraries this workspace uses (DFAbout, DUF, RDCToolsLib, vwin32fh, and DFUnit for the unit
+tests) are **not**
 stored in this repository (they are gitignored). Run **`setup.bat`** once from the repository root
 and it provides them, behaving differently by machine so one arrangement serves both maintainer and
 user:
@@ -28,13 +29,25 @@ user:
 - On a machine with the shared RDC library pool next door (a sibling `..\Libraries` carrying the
   marker file `.rdc-library-pool`), it makes `Libraries\` a **junction** to that pool — one shared,
   editable copy of every library.
-- Otherwise it **clones** the five libraries into this workspace's own `Libraries\` folder:
+- Otherwise it **clones** the libraries into this workspace's own `Libraries\` folder:
   isolated, self-contained, and it never writes anywhere outside this workspace. (DUF comes from
   the current `Library-DUF` repo; the old `DbUpdateFramework` repo is superseded by it.)
 
 It also runs `skip-local-data.cmd` so your local `Data\` database changes stay on your machine.
 Either way `Libraries\` is local-only and never committed — re-run `setup.bat` any time it looks
 missing or out of date. (Because `Libraries\` may be a junction, do not run `git clean -x` here.)
+
+## Unit tests
+
+`AppSrc\UnitTests.src` is the unit-test program of the workspace, built on
+[DFUnit](https://github.com/NilsSve/Library-DFUnit) (`Libraries\DFUnit`, which `setup.bat` provides). The
+tests are in `AppSrc\o<Subject>-Tests.pkg`, one file per subject, and `AppSrc\oUnit_Tests.pkg` lists them. The
+first files cover code that needs no database: the index segments read from a string
+(`cIndexArrayFromString`), the `|`-separated settings lists (`cSynchFlagsArray`, `cConstraintsArray`) and the
+driver each database type is opened with (`ConvertCMDbTypeToDriverID`).
+
+Compile `UnitTests.src` in the Studio and run it, or run `Programs\UnitTests64.exe -c` to get the results on
+the console (exit code 0 when all passed).
 
 ---
 

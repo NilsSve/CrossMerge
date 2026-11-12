@@ -1,0 +1,85 @@
+// oIndexArrayFromString-Tests.pkg - cIndexArrayFromString: the field numbers of an index, read from a string
+// such as "3 1 2" (one space between the numbers).
+//
+// Not covered, on purpose: two spaces in a row. The loop then reads field 0, removes nothing and never ends,
+// so a test of it would hang the run.
+
+Use DFUnit\Fixturing\Fixture.pkg
+Use cIndexArrayFromString.pkg
+
+Object oIndexArrayFromString_Tests is a cTestFixture
+    Set psTestFixtureName to "cIndexArrayFromString - index segments from a string"
+
+    Property Handle phoArray 0
+
+    Procedure Setup
+        Handle hoArray
+        Get Create (RefClass(cIndexArrayFromString)) to hoArray
+        Set phoArray to hoArray
+    End_Procedure
+
+    Procedure TearDown
+        Handle hoArray
+        Get phoArray to hoArray
+        If (hoArray <> 0) Begin
+            Send Destroy of hoArray
+        End
+        Set phoArray to 0
+    End_Procedure
+
+    // The array as "3,1,2", so a failure shows what came out.
+    Function ArrayAsText Returns String
+        Handle hoArray
+        Integer iCount iItems iField
+        String sText
+
+        Get phoArray to hoArray
+        Get Item_Count of hoArray to iItems
+        Move "" to sText
+        For iCount from 0 to (iItems - 1)
+            Get Integer_Value of hoArray Item iCount to iField
+            If (iCount > 0) Begin
+                Move (sText + ",") to sText
+            End
+            Move (sText + String(iField)) to sText
+        Loop
+        Function_Return sText
+    End_Function
+
+    { Published=True }
+    Procedure Test_Three_Fields_In_Their_Order
+        Send DoFillArray of (phoArray(Self)) "3 1 2"
+        Send AssertSAreEqual "3,1,2" (ArrayAsText(Self)) "The index segments, in order."
+    End_Procedure
+
+    { Published=True }
+    Procedure Test_One_Field
+        Send DoFillArray of (phoArray(Self)) "7"
+        Send AssertSAreEqual "7" (ArrayAsText(Self)) "A one-segment index."
+    End_Procedure
+
+    // Each number is taken off the front with Replace, which replaces the FIRST "n " it finds. That is the
+    // front one, even when the same digits end a later number.
+    { Published=True }
+    Procedure Test_A_Number_That_Also_Ends_A_Later_One
+        Send DoFillArray of (phoArray(Self)) "2 12 22"
+        Send AssertSAreEqual "2,12,22" (ArrayAsText(Self)) "2, then 12, then 22."
+    End_Procedure
+
+    { Published=True }
+    Procedure Test_Spaces_Round_The_String_Are_Ignored
+        Send DoFillArray of (phoArray(Self)) "  10 4  "
+        Send AssertSAreEqual "10,4" (ArrayAsText(Self)) "Leading and trailing spaces."
+    End_Procedure
+
+    { Published=True }
+    Procedure Test_Empty_String_Gives_No_Fields
+        Integer iItems
+
+        Send DoFillArray of (phoArray(Self)) "3 1 2"
+        Send DoFillArray of (phoArray(Self)) ""
+        Get Item_Count of (phoArray(Self)) to iItems
+        Send AssertIAreEqual 0 iItems "An empty string clears what was there."
+    End_Procedure
+
+End_Object
