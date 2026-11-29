@@ -53,7 +53,8 @@ loginEncryptionkey.inc
 # Workspace specific
 **/Data/compileheader.h
 
-**/Help/**/*.hnd
+**/Help/**/*.hnd-journal
+**/Help/**/*.lck
 **/Help/**/Assets
 **/Help/**/Online Help
 **/Help/**/HTML
