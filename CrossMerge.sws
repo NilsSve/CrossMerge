@@ -1,0 +1,37 @@
+{
+    "dependencies": [
+        {
+            "source": "https://github.com/NilsSve/Library-DFUnit.git",
+            "sws": "RDC-DFUnit-Library.sws",
+            "version": "0.1.2"
+        },
+        {
+            "source": "https://github.com/NilsSve/Library-RDCToolsLib.git",
+            "sws": "RDC-Windows-Sub-Classes-Library.sws",
+            "version": "1.0.22"
+        },
+        {
+            "source": "https://github.com/NilsSve/Library-DFAbout.git",
+            "sws": "RDC-DFAbout-Library.sws",
+            "version": "1.0.7"
+        },
+        {
+            "source": "https://github.com/NilsSve/Library-vwin32fh.git",
+            "sws": "StudioLibrary/vWin32fh-Library-DF26.0.sws",
+            "version": "1.0.1"
+        },
+        {
+            "source": "https://github.com/NilsSve/Library-DUF.git",
+            "sws": "RDC-DUF-Library.sws",
+            "version": "1.0.12"
+        }
+    ],
+    "description": "CMOS CrossMerge",
+    "df": 26.0,
+    "projects": [
+        "CMEngine.src",
+        "CMBuilder.src",
+        "UnitTests.src"
+    ],
+    "workspaceName": "CrossMerge"
+}

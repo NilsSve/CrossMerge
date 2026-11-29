@@ -68,6 +68,9 @@ Class cSynchronize is a cObject
         // 2012-06-01 ------------------------------------ Start Nils G. Svedmyr
         Property Boolean pbDeleteSourceRecords  False
         // 2012-06-01 ------------------------------------ Stop Nils G. Svedmyr
+        // True for a preview run: the same comparison, but nothing is written. The counters (piUpdatedRecords,
+        // piCopiedRecords, piDeletedRecords) then tell what a real run WOULD do, and the log says so.
+        Property Boolean pbPreview              False
         Property Boolean pbConstraints          False
         Property Boolean pbSynchFlags           False
         Property Boolean pbDefaults             False
@@ -216,7 +219,12 @@ Class cSynchronize is a cObject
 
         DateTime dtStartDateTime dtEndDateTime
         Move (CurrentDateTime()) to dtStartDateTime
-        Send DoLogWork "Connection started"
+        If (pbPreview(Self)) Begin
+            Send DoLogWork "PREVIEW started - nothing will be changed. The counts below are what a real run would do."
+        End
+        Else Begin
+            Send DoLogWork "Connection started"
+        End
 
         Send DoRunProcess hoGrid                      // MAIN procedure.
 
@@ -239,6 +247,9 @@ Class cSynchronize is a cObject
             Else Begin
                 If (pbCancelled(Self)) Begin
                     Send Info_Box (Trim(SncLog.StatusText)) "Ready"
+                End
+                Else If (pbPreview(Self)) Begin
+                    Send Info_Box ("Preview done - nothing was changed.\n" + SncLog.StatusText + "\nView the log for what a real run would add, update and delete.") "Preview"
                 End
                 Else Begin
                     Send Info_Box ("Connection done.\n" + SncLog.StatusText + "\nView log for details.") "Ready"
@@ -455,20 +466,36 @@ Class cSynchronize is a cObject
                     End
                     Send DoLogWork ("   Total number of Source table records:"  * String(iRecords))
                     Send DoLogWork ("   Compared records:" * String(piComparedRecords(Self)) * "(Field selection type =" * String(iSynchType) + ")")
-                    Send DoLogWork ("   Updated records:"  * String(piUpdatedRecords(Self))  * "(Field selection type =" * String(iSynchType) + ")")
-                    Send DoLogWork ("   Created records:"  * String(piCopiedRecords(Self))   * "(Field selection type =" * String(iSynchType) + ")")
+                    If (pbPreview(Self)) Begin
+                        Send DoLogWork ("   Would update records:" * String(piUpdatedRecords(Self)) * "(Field selection type =" * String(iSynchType) + ")")
+                        Send DoLogWork ("   Would create records:" * String(piCopiedRecords(Self))  * "(Field selection type =" * String(iSynchType) + ")")
+                    End
+                    Else Begin
+                        Send DoLogWork ("   Updated records:"  * String(piUpdatedRecords(Self))  * "(Field selection type =" * String(iSynchType) + ")")
+                        Send DoLogWork ("   Created records:"  * String(piCopiedRecords(Self))   * "(Field selection type =" * String(iSynchType) + ")")
+                    End
                     Get_Attribute DF_FILE_RECORDS_USED of iToFile to iRecords
                     Send DoLogWork ("   Total number of Destination table records:"  * String(iRecords))
 
                     If (pbDeleteSourceRecords(Self) and not(pbCancelled(Self))) Begin
-                        Send DoLogWork ("   Deleted Source records:" * String(piDeletedRecords(Self)))
+                        If (pbPreview(Self)) Begin
+                            Send DoLogWork ("   Would delete Source records:" * String(piDeletedRecords(Self)))
+                        End
+                        Else Begin
+                            Send DoLogWork ("   Deleted Source records:" * String(piDeletedRecords(Self)))
+                        End
                     End
 
                     Else If (pbDelete_Records(Self) and not(pbCancelled(Self))) Begin
                         // This index array keeps Tofile field numbers to fill the Fromfile index segments with values before a find:
                         Send DoFillArray of (oIndexArrayFromString(Self)) sToFieldsFromIdx
                         Send DoDeleteOldRecords iFromFile iFromIndex iToFile iToIndex iSynchType
-                        Send DoLogWork ("   Deleted Target records:" * String(piDeletedRecords(Self)) * "(Synchtype =" * String(iSynchType))
+                        If (pbPreview(Self)) Begin
+                            Send DoLogWork ("   Would delete Target records:" * String(piDeletedRecords(Self)) * "(Synchtype =" * String(iSynchType))
+                        End
+                        Else Begin
+                            Send DoLogWork ("   Deleted Target records:" * String(piDeletedRecords(Self)) * "(Synchtype =" * String(iSynchType))
+                        End
                     End
                 End
                 Send DoCloseFiles iFromFile iToFile
@@ -611,8 +638,11 @@ Class cSynchronize is a cObject
         Get_Attribute DF_FILE_RECORDS_USED of iToFile to iCount
         If Not iCount Begin
             Send DoCopyManually iFromFile iToFile (False) iFromIndex iSaveInterval bDeleteSourceRecords
-            Get_Attribute DF_FILE_RECORDS_USED of iToFile to iRecords
-            Set piCopiedRecords                           to iRecords
+            // A preview wrote nothing, so the destination is still empty: DoCopyManually's own count stands.
+            If (pbPreview(Self) = False) Begin
+                Get_Attribute DF_FILE_RECORDS_USED of iToFile to iRecords
+                Set piCopiedRecords                           to iRecords
+            End
             Procedure_Return  // ...and we're out of here.
         End
 
@@ -687,7 +717,11 @@ Class cSynchronize is a cObject
                     End
                     Get CompareRecords iFromFile iToFile to iChanged
                     Set piComparedRecords to (piComparedRecords(Self) + 1)
-                    If (iChanged > 0) Begin  // If iChanged > 0 the record has changed.
+                    If (iChanged > 0 and pbPreview(Self)) Begin
+                        // Preview: count the record that a real run would save - and save nothing.
+                        Set piUpdatedRecords to (piUpdatedRecords(Self) + 1)
+                    End
+                    Else If (iChanged > 0) Begin  // If iChanged > 0 the record has changed.
                         Set pbSynchErr to False
                         SaveRecord iToFile     // SAVE updated destination record!
                         If Not (pbSynchErr(Self)) Begin
@@ -704,7 +738,9 @@ Class cSynchronize is a cObject
                 // source record above and now we delete it. But it makes the code more
                 // readable.
                 If (bDeleteSourceRecords = True) Begin
-                    Delete iFromFile
+                    If (pbPreview(Self) = False) Begin
+                        Delete iFromFile
+                    End
                     Set piDeletedRecords to (piDeletedRecords(Self) + 1)
                 End
 
@@ -1064,9 +1100,15 @@ Class cSynchronize is a cObject
 
                 Set pbSynchErr to False
 
-                SaveRecord iToFile     // SAVE NEW Destination record!
+                If (pbPreview(Self)) Begin
+                    // Preview: count the record that a real run would create - and create nothing.
+                    Set piCopiedRecords to (piCopiedRecords(Self) + 1)
+                End
+                Else Begin
+                    SaveRecord iToFile     // SAVE NEW Destination record!
+                End
 
-                If Not (pbSynchErr(Self)) Begin
+                If (pbPreview(Self) = False and not(pbSynchErr(Self))) Begin
                     Set piCopiedRecords to (piCopiedRecords(Self) + 1)
                     If bSynchFlags Begin
                         Begin_Transaction
@@ -1088,7 +1130,9 @@ Class cSynchronize is a cObject
                 End
                 Increment iRecCount
                 If (bDeleteSourceRecords = True) Begin
-                    Delete iFromFile
+                    If (pbPreview(Self) = False) Begin
+                        Delete iFromFile
+                    End
                     Set piDeletedRecords to (piDeletedRecords(Self) + 1)
                 End
 
@@ -1201,9 +1245,11 @@ Class cSynchronize is a cObject
 
             // All index segments should now be loaded; find FromFile record:
             VFind iFromFile iFromIndex Eq
-            // Not found in FromFile, delete ToFile record:
+            // Not found in FromFile, delete ToFile record (a preview only counts it):
             If Not (Found) Begin
-                Delete iToFile
+                If (pbPreview(Self) = False) Begin
+                    Delete iToFile
+                End
                 Set piDeletedRecords to (piDeletedRecords(Self) + 1)
             End
 
@@ -1234,6 +1280,10 @@ Class cSynchronize is a cObject
         String sValue sFlagVal sOldVal
 
         If not (pbSynchFlags(Self)) Begin
+            Procedure_Return
+        End
+        // A preview writes nothing - not the source record's flag fields either.
+        If (pbPreview(Self)) Begin
             Procedure_Return
         End
         Move (oSynchFlagsArray(Self)) to ho

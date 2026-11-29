@@ -53,24 +53,34 @@ Object oApplication is a cRDCApplication
 //    Property Handle  phoLfile 0
 //    Property Handle  phoXmlHttpTransfer   0
     Property Boolean pbCMBuilderMode False
+    // True when started with /preview: the unattended run compares and reports, and writes nothing.
+    Property Boolean pbPreviewRun False
 
     Procedure OnCreate
         Handle hoCmdLine
-        Integer iNumArgs
-        String sDefaultCollection sRegName sRegNumber
+        Integer iNumArgs iArg
+        String sArg sRegName sRegNumber
 
         Registration sRegName sRegNumber
         Set psName   to sRegName
         Set psSerial to sRegNumber
 
-        // Allow a 'Collection Name' to be passed on the command line.
-        // If the passed name is found in file SncSchem, the default Scheme Name in the system file
-        // (SncSys.Default_Scheme) will get changed: (which is necessary for the logic to work, if run un-attended)
-        // However, it will get reset when the program is closed.
+        // An unattended run, e.g. from the Windows Task Scheduler:
+        //     CMEngine.exe "<Collection Name>" [/preview]
+        // The program then runs that collection by itself once its window is up, and ends with an exit code
+        // (see DoUnattendedRun in CmBuilderCollections.vw). Nothing is written to SncSys for it.
         Get phoCommandLine              to hoCmdLine
         Get CountOfArgs of hoCmdLine    to iNumArgs
-        Get Argument    of hoCmdLine 1  to sDefaultCollection
-        Set psDefaultCollection         to (Trim(sDefaultCollection))
+        For iArg from 1 to iNumArgs
+            Get Argument of hoCmdLine iArg to sArg
+            Move (Trim(sArg)) to sArg
+            If (Lowercase(sArg) = "/preview" or Lowercase(sArg) = "-preview") Begin
+                Set pbPreviewRun to True
+            End
+            Else If (sArg <> "" and psDefaultCollection(Self) = "") Begin
+                Set psDefaultCollection to sArg
+            End
+        Loop
     End_Procedure
 
 End_Object
@@ -408,20 +418,44 @@ End_Object
 //Send Activate_oConnectViewLog     of (Client_Id(phoMainPanel(ghoApplication)))
 Send Activate_oRdcViewCollections of (Client_Id(phoMainPanel(ghoApplication)))
 
-If (psDefaultCollection(ghoApplication) <> "") Begin
-    Open SncSys
-    Open SncSchem
-    Move (psDefaultCollection(ghoApplication))         to SncSchem.Name
-    Find Eq SncSchem.Name
-    If (Found) Begin
-        Set psOrgCollectionName of ghoApplication      to (Trim(SncSys.Default_Scheme)) // Save it to be able to reset it before closing program.
-        Reread SncSys
-            Move (psDefaultCollection(ghoApplication)) to SncSys.Default_Scheme
-            Move 1                                     to SncSys.AutoStart
-            SaveRecord SncSys
-        Unlock
-    End
+// A command-line run used to write the collection into SncSys.Default_Scheme and set SncSys.AutoStart to 1,
+// and the code that set them back was in Connect.vw, which the program no longer uses. AutoStart could
+// therefore be left at 1, which hid every message box of later runs at the desk. The unattended run now
+// keeps its settings in memory; an AutoStart left at 1 is set back once here.
+Open SncSys
+If (SncSys.AutoStart = 1) Begin
+    Reread SncSys
+        Move 0 to SncSys.AutoStart
+        SaveRecord SncSys
+    Unlock
 End
+
+// Ends the program at once with an exit code, after an unattended run. TerminateProcess, as in DUF's
+// unattended runs: a program with ActiveX controls (the grids) can hang in their teardown, and a scheduled
+// task would wait for ever. Everything has been saved by then. -1 is the current process.
+External_Function CM_WinAPI_TerminateProcess "TerminateProcess" Kernel32.dll Handle hProcess Integer iExitCode Returns Integer
+
+Procedure CMEndProgram Global Integer iExitCode
+    Integer iVoid
+    Move (CM_WinAPI_TerminateProcess(-1, iExitCode)) to iVoid
+End_Procedure
+
+// The unattended run: CMEngine.exe "<Collection Name>" [/preview]. The timer fires once the program's
+// window and message loop are up (after Start_UI below), runs the collection and ends the program with the
+// run's exit code - see RunCollection in CmBuilderCollections.vw.
+Object oUnattendedRun is a cTimer
+    Set piTimeout to 500
+    Set pbEnabled to (psDefaultCollection(ghoApplication) <> "")
+
+    Procedure OnTimer
+        Integer iExitCode
+        Handle hoView
+        Set pbEnabled to False
+        Move (oRdcViewCollections(Client_Id(phoMainPanel(ghoApplication)))) to hoView
+        Get RunCollection of hoView (psDefaultCollection(ghoApplication)) (pbPreviewRun(ghoApplication)) to iExitCode
+        Send CMEndProgram iExitCode
+    End_Procedure
+End_Object
 
 Send Destroy of (oSplashScreen(Self))  // Remove splash screen
 //  - If you get a compile error: "Can't include resource ..\HELP\ABOUT.RTF",

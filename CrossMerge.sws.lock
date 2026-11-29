@@ -1,0 +1,20 @@
+{
+    "dependencies": {
+        "github.com/NilsSve/Library-DFAbout.git/RDC-DFAbout-Library": {
+            "ref": "1.0.7"
+        },
+        "github.com/NilsSve/Library-DFUnit.git/RDC-DFUnit-Library": {
+            "ref": "0.1.2"
+        },
+        "github.com/NilsSve/Library-DUF.git/RDC-DUF-Library": {
+            "ref": "1.0.12"
+        },
+        "github.com/NilsSve/Library-RDCToolsLib.git/RDC-Windows-Sub-Classes-Library": {
+            "ref": "1.0.22"
+        },
+        "github.com/NilsSve/Library-vwin32fh.git/StudioLibrary/vWin32fh-Library-DF26.0": {
+            "ref": "1.0.1"
+        }
+    },
+    "lockVersion": "1.0.0"
+}

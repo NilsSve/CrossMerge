@@ -61,3 +61,5 @@ loginEncryptionkey.inc
 
 **/Install
 **/Capture
+# DataFlex 26 package cache: what df-cli installs for CrossMerge.sws (filled again from the .sws.lock)
+/DfPkg/

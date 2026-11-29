@@ -143,15 +143,8 @@ Object oRdcViewCollections is a cRDCDbView
             Set peAnchors to anTopRight
     
             Procedure OnClick
-                Boolean bChecked
-                Get Checked_State of oRunMinimized_cb to bChecked
-                If bChecked Begin
-                    Set View_Mode of oMain to ViewMode_Iconize
-                End
-                Send DoProcess of oSynchronize (oSncSchem_grd(Self))
-                If bChecked Begin
-                    Set View_Mode of oMain to ViewMode_Normal
-                End
+                Integer iVoid
+                Get RunCollection "" False to iVoid
             End_Procedure
         End_Object
 
@@ -399,7 +392,22 @@ Object oRdcViewCollections is a cRDCDbView
                 Send SelectInvert of oSncSchem_grd
             End_Procedure
         End_Object
-        
+
+        // Engine only (hidden in the Builder, in the place of New/Save/Delete): the same run as Start, but
+        // nothing is written. The log tells what a real run would add, update and delete.
+        Object oPreview_bn is a cRDCButton
+            Set Label to "Preview"
+            Set Location to 101 346
+            Set psToolTip to "Compare the selected data tables and report what Start would add, update and delete - without changing anything"
+            Set psImage to "ViewData.ico"
+            Set peAnchors to anTopRight
+
+            Procedure OnClick
+                Integer iVoid
+                Get RunCollection "" True to iVoid
+            End_Procedure
+        End_Object
+
         Object oNew_btn is a cRDCButton
             Set Location to 101 346
             Set Label to "New"
@@ -597,6 +605,8 @@ Object oRdcViewCollections is a cRDCDbView
         If (bCMBuilderMode = True) Begin
             Set Visible_State of oStart_bn to False
             Set Skip_State    of oStart_bn to True
+            Set Visible_State of oPreview_bn to False
+            Set Skip_State    of oPreview_bn to True
             Set Visible_State of oSetDefaultCollection_bn to True
             Set Skip_State    of oSetDefaultCollection_bn to False
             Set Visible_State of oRunMinimized_cb to False
@@ -611,8 +621,10 @@ Object oRdcViewCollections is a cRDCDbView
             Set Entry_State of oSncSchem_cb to True
         End 
         Else Begin
-            Set Visible_State of oStart_bn to True             
+            Set Visible_State of oStart_bn to True
             Set Skip_State    of oStart_bn to False
+            Set Visible_State of oPreview_bn to True
+            Set Skip_State    of oPreview_bn to False
             Set Visible_State of oSetDefaultCollection_bn to False
             Set Skip_State    of oSetDefaultCollection_bn to True
             Set Visible_State of oRunMinimized_cb to True
@@ -654,6 +666,65 @@ Object oRdcViewCollections is a cRDCDbView
     Procedure DoStartEngine
         Send KeyAction of oStart_bn
     End_Procedure
+
+    // Runs a collection: sName, or the one shown when sName is "". bPreview True = the same run with
+    // nothing written; the log then tells what a real run would add, update and delete.
+    // A passed sName means an unattended run (CMEngine.exe "<Collection Name>" [/preview]): no message
+    // boxes, and the answer is the program's exit code:
+    //     0 done, 1 errors (see the log), 2 the collection was not found, 3 cancelled,
+    //     4 no data tables are selected in the collection.
+    Function RunCollection String sName Boolean bPreview Returns Integer
+        Handle hoSync hoGrid
+        Boolean bMinimized bNothingSelected
+        String sItems
+        Integer iExitCode
+
+        Move (oSynchronize(Self)) to hoSync
+        Move (phoSncTableGrid(Self)) to hoGrid
+        If (sName <> "") Begin
+            Clear SncSchem
+            Move sName to SncSchem.Name
+            Find Eq SncSchem by Index.1
+            If (not(Found)) Begin
+                Send DoLogWork of hoSync ("Collection not found:" * sName)
+                Function_Return 2
+            End
+            Set Value of oSncSchem_cb to (Trim(SncSchem.Name))
+            Send Request_Assign of (Main_DD(Self))
+            Send LoadData of hoGrid
+        End
+
+        Get SelectedItems of hoGrid to sItems
+        Move (not(sItems contains "1")) to bNothingSelected
+
+        // No message boxes in an unattended run. (pbAutoStart was read from SncSys.AutoStart when the object
+        // was created, and that field could be left at 1 by older command-line runs.)
+        Set pbAutoStart of hoSync to (sName <> "")
+        Set pbPreview   of hoSync to bPreview
+        Get Checked_State of oRunMinimized_cb to bMinimized
+        If (bMinimized) Begin
+            Set View_Mode of oMain to ViewMode_Iconize
+        End
+        Send DoProcess of hoSync hoGrid
+        If (bMinimized) Begin
+            Set View_Mode of oMain to ViewMode_Normal
+        End
+        Set pbPreview of hoSync to False
+
+        If (bNothingSelected) Begin
+            Move 4 to iExitCode
+        End
+        Else If (pbCancelled(hoSync)) Begin
+            Move 3 to iExitCode
+        End
+        Else If (piErrorCount(hoSync) > 0) Begin
+            Move 1 to iExitCode
+        End
+        Else Begin
+            Move 0 to iExitCode
+        End
+        Function_Return iExitCode
+    End_Function
 
     Procedure DoSave
         Send KeyAction of oSave_bn
