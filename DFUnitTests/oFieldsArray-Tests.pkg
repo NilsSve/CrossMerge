@@ -1,0 +1,270 @@
+﻿// Unit tests for AppSrc\cFieldsArray.pkg.
+Use cFieldsArray.pkg
+Use SyncFuncs.pkg
+Use SncTable.dd
+
+Object oFieldsArray_Tests is a cTestFixture
+    Property Integer piFromFile 0
+    Property Integer piToFile 0
+    Property String psScratchDir ""
+    Property Handle phoDD 0
+
+    Procedure Setup
+        String sTempDir sDataPath
+        Integer iRetval iFromFile iToFile
+        Handle hoDD
+
+        Get vGetTempPath to sTempDir
+        Get vFolderFormat sTempDir to sTempDir
+        Move (sTempDir + "CrossMerge_FieldsArray_Tests\") to sTempDir
+        Set psScratchDir to sTempDir
+        If (vFolderExists(sTempDir) = 0) Begin
+            Get vCreateDirectory sTempDir to iRetval
+        End
+
+        Get psDataPath of (phoWorkspace(ghoApplication)) to sDataPath
+        Get vFolderFormat sDataPath to sDataPath
+        Get vCopyFile (sDataPath + "CodeType.dat") (sTempDir + "CodeType.dat") to iRetval
+        Get vCopyFile (sDataPath + "CodeType.hdr") (sTempDir + "CodeType.hdr") to iRetval
+        Get vCopyFile (sDataPath + "CodeType.k1")  (sTempDir + "CodeType.k1")  to iRetval
+        Get vCopyFile (sDataPath + "CodeType.tag") (sTempDir + "CodeType.tag") to iRetval
+
+        Get Create (RefClass(SncTable_DataDictionary)) to hoDD
+        Set phoDD to hoDD
+        Send Clear of hoDD
+        Set Field_Changed_Value of hoDD Field SncTable.FromDbType    to EN_DbTypeDataFlex
+        Set Field_Changed_Value of hoDD Field SncTable.FromDriver    to DATAFLEX_ID
+        Set Field_Changed_Value of hoDD Field SncTable.FromFilePath  to sTempDir
+        Set Field_Changed_Value of hoDD Field SncTable.FromDataTable to "CodeType.dat"
+        Set Field_Changed_Value of hoDD Field SncTable.ToDbType      to EN_DbTypeDataFlex
+        Set Field_Changed_Value of hoDD Field SncTable.ToDriver      to DATAFLEX_ID
+        Set Field_Changed_Value of hoDD Field SncTable.ToFilePath    to sTempDir
+        Set Field_Changed_Value of hoDD Field SncTable.ToDataTable   to "CodeType.dat"
+
+        Get RDSOpenAsFile hoDD True True to iFromFile
+        Get RDSOpenAsFile hoDD False True to iToFile
+        Set piFromFile to iFromFile
+        Set piToFile to iToFile
+    End_Procedure
+
+    Procedure TearDown
+        Integer iFromFile iToFile iRetval
+        String sTempDir
+        Handle hoDD
+
+        Get piFromFile to iFromFile
+        Get piToFile to iToFile
+        If (iFromFile <> 0) Begin
+            Close iFromFile
+        End
+        If (iToFile <> 0) Begin
+            Close iToFile
+        End
+        Set piFromFile to 0
+        Set piToFile to 0
+
+        Get phoDD to hoDD
+        If (hoDD <> 0) Begin
+            Send Destroy of hoDD
+            Set phoDD to 0
+        End
+
+        Get psScratchDir to sTempDir
+        If (sTempDir <> "" and vFolderExists(sTempDir) <> 0) Begin
+            Get vDeleteFile (sTempDir + "CodeType.dat") to iRetval
+            Get vDeleteFile (sTempDir + "CodeType.hdr") to iRetval
+            Get vDeleteFile (sTempDir + "CodeType.k1")  to iRetval
+            Get vDeleteFile (sTempDir + "CodeType.tag") to iRetval
+            Get vRemoveDirectory sTempDir to iRetval
+        End
+    End_Procedure
+
+    Function PairsAsText Handle hoArray Returns String
+        Integer iCount iItems iValue
+        String sText
+
+        Get Item_Count of hoArray to iItems
+        Move "" to sText
+        For iCount from 0 to (iItems - 1)
+            Get Integer_Value of hoArray Item iCount to iValue
+            If (iCount > 0) Begin
+                Move (sText + ",") to sText
+            End
+            Move (sText + String(iValue)) to sText
+        Loop
+        Function_Return sText
+    End_Function
+
+    { Published = True }
+    Procedure Test_Range_Of_Field_Numbers
+        Handle hoSubject
+        Integer iFromFile iToFile
+
+        Get Create (RefClass(cFieldsArray)) to hoSubject
+        Get piFromFile to iFromFile
+        Get piToFile to iToFile
+        Send DoFillArray of hoSubject iFromFile 1 2 iToFile 1 2 "" "" 0
+        Send AssertSAreEqual "1,1,2,2" (PairsAsText(Self, hoSubject)) "A range of two fields maps one-to-one."
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_Range_With_Destination_Offset
+        Handle hoSubject
+        Integer iFromFile iToFile
+
+        Get Create (RefClass(cFieldsArray)) to hoSubject
+        Get piFromFile to iFromFile
+        Get piToFile to iToFile
+        Send DoFillArray of hoSubject iFromFile 1 2 iToFile 3 2 "" "" 0
+        Send AssertSAreEqual "1,3,2,4" (PairsAsText(Self, hoSubject)) "A destination field offset is applied."
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_Selected_Field_Numbers
+        Handle hoSubject
+        Integer iFromFile iToFile
+
+        Get Create (RefClass(cFieldsArray)) to hoSubject
+        Get piFromFile to iFromFile
+        Get piToFile to iToFile
+        Send DoFillArray of hoSubject iFromFile 0 0 iToFile 0 3 "1 2 " "2 1 " 2
+        Send AssertSAreEqual "1,2,2,1" (PairsAsText(Self, hoSubject)) "Selected source fields map to selected destination fields."
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_Matching_Field_Names
+        Handle hoSubject
+        Integer iFromFile iToFile iItems
+
+        Get Create (RefClass(cFieldsArray)) to hoSubject
+        Get piFromFile to iFromFile
+        Get piToFile to iToFile
+        Send DoFillArray of hoSubject iFromFile 0 0 iToFile 0 1 "" "" 0
+        Get Item_Count of hoSubject to iItems
+        Send Assert (iItems > 0) "Matching field names creates field pairs."
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_Wrong_Field_Selection_Type
+        Handle hoSubject
+        Integer iFromFile iToFile iItems
+
+        Get Create (RefClass(cFieldsArray)) to hoSubject
+        Get piFromFile to iFromFile
+        Get piToFile to iToFile
+        Send ExpectError DfErr_Operator
+        Send DoFillArray of hoSubject iFromFile 0 0 iToFile 0 0 99 "" "" 0
+        Send UnExpectError DfErr_Operator
+        Get Item_Count of hoSubject to iItems
+        Send AssertIAreEqual 0 iItems "An invalid selection type creates no field pairs."
+        Send Destroy of hoSubject
+    End_Procedure
+
+End_Object
+
+// Unit test stubs for AppSrc\cFieldsArray.pkg, written by DFUnitTestBuilder 2026-12-15.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+
+Object oFieldsArray_MoreTests is a cTestFixture
+
+    Property Integer piFile 0
+    Property String psScratchDir ""
+    Property Handle phoDD 0
+
+    Procedure Setup
+        String sTempDir sDataPath
+        Integer iRetval iFile
+        Handle hoDD
+
+        Get vGetTempPath to sTempDir
+        Get vFolderFormat sTempDir to sTempDir
+        Move (sTempDir + "CrossMerge_FieldMap_Tests\") to sTempDir
+        Set psScratchDir to sTempDir
+        If (vFolderExists(sTempDir) = 0) Begin
+            Get vCreateDirectory sTempDir to iRetval
+        End
+
+        Get psDataPath of (phoWorkspace(ghoApplication)) to sDataPath
+        Get vFolderFormat sDataPath to sDataPath
+        Get vCopyFile (sDataPath + "CodeType.dat") (sTempDir + "CodeType.dat") to iRetval
+        Get vCopyFile (sDataPath + "CodeType.hdr") (sTempDir + "CodeType.hdr") to iRetval
+        Get vCopyFile (sDataPath + "CodeType.k1")  (sTempDir + "CodeType.k1")  to iRetval
+        Get vCopyFile (sDataPath + "CodeType.tag") (sTempDir + "CodeType.tag") to iRetval
+
+        Get Create (RefClass(SncTable_DataDictionary)) to hoDD
+        Set phoDD to hoDD
+        Send Clear of hoDD
+        Set Field_Changed_Value of hoDD Field SncTable.FromDbType    to EN_DbTypeDataFlex
+        Set Field_Changed_Value of hoDD Field SncTable.FromDriver    to DATAFLEX_ID
+        Set Field_Changed_Value of hoDD Field SncTable.FromFilePath  to sTempDir
+        Set Field_Changed_Value of hoDD Field SncTable.FromDataTable to "CodeType.dat"
+        Get RDSOpenAsFile hoDD True True to iFile
+        Set piFile to iFile
+    End_Procedure
+
+    Procedure TearDown
+        Integer iFile iRetval
+        String sTempDir
+        Handle hoDD
+
+        Get piFile to iFile
+        If (iFile <> 0) Begin
+            Close iFile
+        End
+        Set piFile to 0
+
+        Get phoDD to hoDD
+        If (hoDD <> 0) Begin
+            Send Destroy of hoDD
+            Set phoDD to 0
+        End
+
+        Get psScratchDir to sTempDir
+        If (sTempDir <> "" and vFolderExists(sTempDir) <> 0) Begin
+            Get vDeleteFile (sTempDir + "CodeType.dat") to iRetval
+            Get vDeleteFile (sTempDir + "CodeType.hdr") to iRetval
+            Get vDeleteFile (sTempDir + "CodeType.k1")  to iRetval
+            Get vDeleteFile (sTempDir + "CodeType.tag") to iRetval
+            Get vRemoveDirectory sTempDir to iRetval
+        End
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_FieldMap
+        Handle hoSubject
+        Integer iFile
+        String sFieldName
+        String sResult
+
+        Get Create (RefClass(cFieldsArray)) to hoSubject
+        Get piFile to iFile
+        Get_Attribute DF_FIELD_NAME of iFile 1 to sFieldName
+        Get FieldMap of hoSubject iFile sFieldName to sResult
+        Send AssertSAreEqual "1" sResult "FieldMap finds an existing field name"
+        Get FieldMap of hoSubject iFile "NO_SUCH_FIELD" to sResult
+        Send AssertSAreEqual "-1" sResult "FieldMap returns -1 for an unknown field name"
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_FieldMap_Case_Insensitive
+        Handle hoSubject
+        Integer iFile
+        String sFieldName sLowerName sResult
+
+        Get Create (RefClass(cFieldsArray)) to hoSubject
+        Get piFile to iFile
+        Get_Attribute DF_FIELD_NAME of iFile 1 to sFieldName
+        Move (Lowercase(sFieldName)) to sLowerName
+        Get FieldMap of hoSubject iFile sLowerName to sResult
+        Send AssertSAreEqual "1" sResult "FieldMap matches a field name regardless of case"
+        Send Destroy of hoSubject
+    End_Procedure
+
+End_Object

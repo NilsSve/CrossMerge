@@ -1,4 +1,4 @@
-//****************************************************************************
+﻿//****************************************************************************
 // $Module type: CLASS
 // $Module name: cCheckboxColumnGrid
 // $Author     : VINCENT
@@ -59,7 +59,7 @@ Class cCheckboxColumnGrid is a Grid
         Set Line_Width to 4 0
         Set Resize_Column_State to False
         Set Select_Mode to Multi_Select
-        Set Oem_Translate_State to False
+//        Set Oem_Translate_State to False
         //      Set Entry_msg to DoDisableToolbarButtons
         //      Set Exit_msg  to DoEnableToolbarButtons
     End_Procedure

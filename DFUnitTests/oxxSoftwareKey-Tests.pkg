@@ -1,0 +1,90 @@
+﻿// Unit test stubs for AppSrc\xxSoftwareKey.pkg, written by DFUnitTestBuilder 2026-12-15.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+Use xxSoftwareKey.pkg
+
+Object oxxSoftwareKey_Tests is a cTestFixture
+
+    { Published = True }
+    Procedure Test_IsDate
+        String sDate
+        Boolean bResult
+
+        Move "2026-12-15" to sDate
+        Get IsDate sDate to bResult
+        Send Assert bResult "IsDate accepts digits, hyphens and slashes"
+
+        Move "2026/12/15" to sDate
+        Get IsDate sDate to bResult
+        Send Assert bResult "IsDate accepts slash separators"
+
+        Move "2026-AB-15" to sDate
+        Get IsDate sDate to bResult
+        Send Assert (bResult = False) "IsDate rejects letters"
+
+        Move "" to sDate
+        Get IsDate sDate to bResult
+        Send Assert bResult "IsDate accepts an empty string"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ExtractVal
+        String sString
+        String sSep
+        Integer iField
+        String sResult
+
+        Move "one|two|three" to sString
+        Move "|" to sSep
+        Move 2 to iField
+        Get ExtractVal sString sSep iField to sResult
+        Send AssertSAreEqual "two" sResult "ExtractVal returns the requested field."
+
+        Move "wholevalue" to sString
+        Move "|" to sSep
+        Move 1 to iField
+        Get ExtractVal sString sSep iField to sResult
+        Send AssertSAreEqual "wholevalue" sResult "ExtractVal returns the string when the separator is absent."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_CMEncryptPassword
+        String sPassword
+        String sResult
+
+        Move "Unit Test Secret" to sPassword
+        Get CMEncryptPassword sPassword to sResult
+        Send Assert (Length(sResult) > 0) "CMEncryptPassword should produce an encrypted value."
+        Send AssertSAreEqual sPassword (CMDecryptPassword(sResult)) "Decrypting the encrypted password restores it."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_CMDecryptPassword
+        String sPassword
+        String sEncrypted
+        String sResult
+
+        Move "Another Secret" to sPassword
+        Get CMEncryptPassword sPassword to sEncrypted
+        Get CMDecryptPassword sEncrypted to sResult
+        Send AssertSAreEqual sPassword sResult "CMDecryptPassword restores the original password."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_TodaysDateMilitary
+        String sResult
+        String sExpected
+        Integer iDateFormat
+        Date dToday
+
+        Get_Attribute DF_Date_Format to iDateFormat
+        Set_Attribute DF_Date_Format to DF_DATE_MILITARY
+        Sysdate dToday
+        Move dToday to sExpected
+        Get TodaysDateMilitary to sResult
+        Set_Attribute DF_Date_Format to iDateFormat
+        Send AssertSAreEqual sExpected sResult "TodaysDateMilitary returns today's YYYY-MM-DD military date"
+    End_Procedure
+
+End_Object

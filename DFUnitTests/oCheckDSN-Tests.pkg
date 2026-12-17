@@ -1,0 +1,45 @@
+﻿// Unit test stubs for AppSrc\CheckDSN.pkg, written by DFUnitTestBuilder 2026-12-16.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+Use CheckDSN.pkg
+
+Object oCheckDSN_Tests is a cTestFixture
+
+    { Published = True }
+    Procedure Test_LoadDSNArray
+        Handle hoSubject
+        String sDSN
+        String sName
+        Integer iResult
+
+        Get Create (RefClass(cDSNArray)) to hoSubject
+
+        Move "" to sDSN
+        Get LoadDSNArray of hoSubject sDSN to iResult
+        Send AssertIAreEqual 0 iResult "Empty DSN string loads no items"
+
+        Move '"Northwind","AdventureWorks"' to sDSN
+        Get LoadDSNArray of hoSubject sDSN to iResult
+        Send AssertIAreEqual 2 iResult "Two quoted DSNs load two items"
+        Get String_Value of hoSubject Item 0 to sName
+        Send AssertSAreEqual "Northwind" sName "First DSN name"
+        Get String_Value of hoSubject Item 1 to sName
+        Send AssertSAreEqual "AdventureWorks" sName "Second DSN name"
+
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_CheckDSNName
+        String sDefaultDSN
+        Handle hoDD
+        Boolean bResult
+
+        Move "ANY_DSN" to sDefaultDSN
+        Move 0 to hoDD
+        Get CheckDSNName sDefaultDSN hoDD to bResult
+        Send Assert (bResult = True) "CheckDSNName currently succeeds without checking external ODBC sources"
+    End_Procedure
+
+End_Object

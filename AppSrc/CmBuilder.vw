@@ -39,7 +39,8 @@ Use cRDCGroup.pkg
 Use cViewDataButton.pkg
 Use cSyncTableCheckBoxGrid.pkg
 Use cZeroLogBn.pkg
-Use cToolbar.pkg
+Use cToolbar.pkg 
+Use vWin32fh.pkg
 
 Use Append.dg
 Use ManageSQLConnections.dg
@@ -337,7 +338,7 @@ Object oRdcView is a cRDCDbView
 
                     Procedure OnClick
                         Integer iID iDbType
-                        Boolean bNew bChanged bFrom
+                        Boolean bNew bChanged bFrom 
                         Handle hoDD hoFromPath_btn
                         tSQLConnection SQLConnection
                         tDataSourceRow[] TheData
@@ -357,8 +358,8 @@ Object oRdcView is a cRDCDbView
                             Get FillSQLConnectionStruct True hoDD to SQLConnection
                         End
                         Move (iID = 0) to bNew
-
-                        Send Activate_SQLMaintainConnections_dg of (Client_Id(ghoCommandBars)) bNew iID (&SQLConnection) (&bChanged) False TheData
+                        
+                        Send Activate_SQLMaintainConnections_dg of (Client_Id(ghoCommandBars)) bNew iID (&SQLConnection) (&bChanged) SQLConnection.bDAWConnection TheData
 
                         If (bChanged = True) Begin
                             Get UpdateSncTableRecordFromSQLConnectionStruct True hoDD SQLConnection to bChanged 
@@ -410,6 +411,7 @@ Object oRdcView is a cRDCDbView
 
                 End_Object
 
+                // ToDo: Does not work! Value is blank.
                 Object oSnctable_FromDataTable is a cDbComboformDataTable
                     Entry_Item Snctable.FromDataTable
                     Set Label to "Table Name"

@@ -412,6 +412,8 @@ Object oMain is a Panel
         Use CmEngineSettings.dg
         Use SelectSourceAndTargetFields.dg
         Use SelectIndexAndSegments.dg
+        Use ManageSQLConnections.dg
+        
         Use CmBuilder.vw
         Use CmBuilderCollections.vw
         Use ViewLogFile.vw

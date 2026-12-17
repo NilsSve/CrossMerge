@@ -1,0 +1,173 @@
+DoCreateTree // cChildFieldsTreeView: requires a live tree view, DDO selection, and open table state.
+DoComboFillList // cDbComboFormDataTable: enumerates real database tables and uses Stop_Box/message-box paths.
+Update // SncTable_DataDictionary: tied to live DDO record save and password encryption; cannot safely test on copy without Setup support.
+DoCopyManually // cSynchronize: whole synchronization copy loop, real source/destination files, and working UI state.
+DoRunProcess // cSynchronize: launches and coordinates the synchronization process.
+DoProcess // cSynchronize: whole synchronization process.
+DoStartUpdate // cSynchronize: starts a whole synchronization update and real files.
+DoFillData // cDynamicReadOnlyGrid: requires the live grid/view and registered navigation controls.
+OnClick // cZeroLogBn: deletes live log data and asks yes/no boxes.
+DoServerConnect // cLoginButton: opens external database connections and login dialogs.
+DoComboFillList // cDbComboformServer: enumerates live SQL servers and requires Active view state.
+DoOpenFileDialog // cPathButton: opens a system file/folder dialog.
+DoToggleAll // cSyncTableCheckboxGrid: requires a live grid/view and working-message UI state.
+DoFillData // cDbComboformDriver: package currently fails to compile because it references the non-existent cDbComboformDataTableIdleHandler class.
+DoFillData // cDbFieldComboForm: standalone construction has no real cRDSDataDictionary DDO/Main_DD and raises GET_MAIN_DD/GET_STATIC_SERVER_STATE.
+DoComboFillList // cDbIndexComboForm: standalone construction has no real cRDSDataDictionary DDO/Main_DD and raises GET_MAIN_DD/GET_STATIC_SERVER_STATE.
+OpenDDFFile // requires a live Pervasive DDF directory and a registered phoDD data dictionary; standalone test has no safe DDF/password setup.
+DoUpdateDDBuffer // cChildFieldsTreeView standalone construction requires GET_MAIN_DD and a live tree/DDO setup.
+ReindexFiles // cReindex reindexes the live workspace filelist exclusively, sorts tables, and uses a status panel.
+DoFillGrid // cSyncTableCheckboxGrid requires live SncTable data, constraints, and the real grid/DDO state.
+DoDisplayScheme // cSyncTableCheckboxGrid requires live SncSchem/SncTable records and a populated grid.
+Construct_Object // cSyncTableCheckboxGrid runtime constructor stub; construction is automatic and requires the real grid/view state.
+CompareRecords // cSynchronize requires configured source/destination field arrays, append/default/transform arrays, and live file buffers.
+DoSetPrimaryIndex // cSynchronize requires open source/destination file structures and synchronization CLI state.
+StartPanel // cControlPanel starts/activates the real modal status/work panel.
+DoSetPrimaryIndex // cDynamicReadOnlyGrid requires a live open file/grid and server/DDO state.
+DoChangeLabel // cDbComboformServer depends on live server/combo DDO state and database-type controls.
+OnChange // cDbCheckboxNtAuth depends on live NT-auth checkbox/DDO state.
+DoSetDefaults // cDbFormSchema requires live schema fields/DDO state.
+FillSQLConnectionStruct // depends on ghoSQLConnectionHandler, which is not present or registered in the unit-test application.
+DoOpenTable // cDbComboFormDataTable standalone construction has no live DDO/table/combo state and may open real tables.
+DoDeleteRecords // cDbComboFormDataTable deletes live records and uses a password dialog and Yes/No confirmation.
+DoViewData // cViewDataButton starts external view-data processing and requires live file/DDO state.
+SelectItems // cCJSyncTableCheckBoxGrid standalone construction has no initialized COM grid/data source.
+UpdateIntegrityInfo // SncTable_DataDictionary is tied to live DDO record save and password encryption.
+Request_Save // SncTable_DataDictionary requires a live writable record and its sort-field/save validation cannot be exercised safely on a standalone DD.
+pbGetHasCurrRowId // cRDSDataDictionary is a base DD with no main file/server in standalone construction; attaching a stand-in main file changes the method's server context.
+DoClearDisabled // cDbFormPassword standalone construction has no live SncTable DDO/form/server state and would access a handle of 0.
+DoFindData // cDbComboFormDatabase standalone construction has no live database/DDO/combo state.
+DoCopyToChildItem // cParentFieldsTreeview requires a live tree view, DDO, open table state, and item selection.
+DoLocalUpdate // cDbComboformDriver package currently fails to compile because it references the nonexistent cDbComboformDataTableIdleHandler class.
+OnCloseUp // cDbComboDataFormat and cDbComboformFormat are runtime combo events tied to live combo/control state.
+DoCutItem // cChildFieldsTreeView requires a live tree view/DDO/open table state.
+ItemNumber // cChildFieldsTreeView requires a live tree view/DDO/open table state.
+End_Construct_Object // cDbWizardWinXPStyle, cChecklistCheckbox and wizard interior/exterior page constructors are runtime construction hooks requiring live UI state.
+CancelWizard // cDbWizard depends on a live wizard panel and PageObject activation state.
+Add_Focus // cCJCheckListPanel is a runtime focus event tied to a live panel/grid.
+Show_Panel // cCJCheckListPanel activates a real panel and would flash or wait for UI interaction.
+Current_Item // cDynamicReadOnlyGrid requires the live grid/DDO/view state.
+DoMoveValueOut // cDynamicReadOnlyGrid requires the live grid/DDO/view state.
+DoInsertItem // cParentFieldsTreeview requires a live tree view/DDO and open table state.
+Select_Toggling // cSyncTableCheckboxGrid requires a live grid/view and checkbox state.
+DoUpdateSourceFile // cSynchronize requires configured source/destination files and live synchronization state.
+DoUpdateData // cLoginButton standalone construction resolves Main_DD through the real application and is not safe in DFUnit.
+DoDeleteOldRecords // cSynchronize requires live source/destination file buffers and synchronization/logging state.
+CancelCheck // cSynchronize opens the real status panel and Yes/No cancellation dialog.
+DoLogWork // cSynchronize writes SncLog records through the real synchronization DD and live user/file state.
+DoCheckClear // cDbComboFormDataTable closes live From/To file handles and depends on real combo/DDO state.
+DoCreateColumns // cDynamicReadOnlyGrid requires a live grid, open file, and view/DDO state.
+DoInitValue // cDbFormUser standalone construction requires live DDO/form and application state.
+Activate // cCJCheckListPanel activates a real panel and would flash or wait for UI interaction.
+DoEnableDisable // cDbCheckboxNtAuth standalone construction requires Main_DD/static-server state and raises error 98.
+FillDataTablesArray // cDbComboFormDataTable standalone construction requires Main_DD/static-server state and raises GET_MAIN_DD/GET_STATIC_SERVER_STATE; it also depends on live combo/database/Pervasive state.
+DoShowStatusHelp // SncSys_DataDictionary delegates Statusbar_Id to the real application/test desktop and standalone construction raises error 98 with no live status bar.
+DoShowStatusHelp // SncTable_DataDictionary delegates Statusbar_Id to the real application/test desktop and standalone construction cannot provide a live status bar safely.
+IsCheckIntegrity // cSynchronize requires real application properties and objects (PSLICENSETYPE, PSSERIAL, OREINDEX); standalone package compilation fails.
+CheckIntegrity // cSynchronize requires real application properties and objects (PSLICENSETYPE, PSSERIAL, OREINDEX); standalone package compilation fails.
+OnDropDown // cDbComboFormDataTable requires a live combo/control, DDO, and database-table list state.
+Combo_Add_Pervasive // cDbComboFormDataTable requires a live Pervasive DDF directory and open X$FILE metadata.
+DeleteAllRecords // cDbComboFormDataTable would zero live table contents and requires live open file/DDO state.
+OnDropDown // cDbComboformServer requires live server/combo DDO state and database-server enumeration.
+SelectedItems // cCJSyncTableCheckBoxGrid standalone construction has no initialized COM grid/data source.
+AddItem // cCJSyncTableCheckBoxGrid standalone construction has no initialized COM grid/data source.
+CheckedItems // cCJSyncTableCheckBoxGrid standalone construction has no initialized COM grid/data source.
+SwitchPage // cDbWizardWinXPStyle requires a live wizard panel and page objects and can activate UI state.
+YesNoCancel_WarningBox // opens a real modal Yes/No/Cancel message box and cannot run unattended.
+DoSetCheckboxFooterText // cCJSyncTableCheckBoxGrid standalone construction has no initialized COM grid, checked items, columns, or footer object.
+DoComboUpdate // cDbComboFormDataTable standalone construction has no Main_DD/SncTable record and can open or close real tables.
+DoSplitLabel // cParentFieldsTreeview requires a live tree view, DDO, open table state, and item selection.
+DoReindexToolFileList // cSynchronize reindexes real tool tables, writes status/log records, and restarts the synchronization process.
+SwitchToPage // cDbWizardWinXPStyle requires live wizard panel and page objects and activates UI state.
+CreateChecklistPanel // cCJCheckListPanel creates a live command-bar dialog bar and activates UI state.
+Callback // cReindex Callback delegates to a live status panel and real reindex process state.
+DoCheckEntering // cODBCAdminButton navigation guard is tied to live control-panel/button state.
+IsEnabled // cDbComboFormDataTable standalone construction has no static server/Main_DD and raises GET_STATIC_SERVER_STATE/GET_MAIN_DD.
+DoUpdate // cViewDataButton standalone construction has no live Main_DD and raises GET_MAIN_DD.
+IsEnabled // cDbComboformServer standalone construction has no static server/Main_DD and raises GET_STATIC_SERVER_STATE/GET_MAIN_DD.
+DoCheckDSNName // AppSrc\CheckDSN.pkg: the method immediately returns before any code and has no observable behavior.
+DoRemoveFromSncScheme // SncTable_DataDictionary: iterates and deletes live SncSchem/SncSchemRow records and has no isolated copy fixture.
+OnCreateGridControl // cCJSyncTableCheckBoxGrid: requires a live COM grid/control and tooltip context.
+ToggleCurrentItem // cCJSyncTableCheckBoxGrid: requires a live COM grid, selected column/row, DD, save, and footer state.
+FileFieldNumber // cDbFieldComboForm: standalone construction raises GET_STATIC_SERVER_STATE/GET_MAIN_DD and has no real RDS/DDO setup.
+psTitle // cDbInteriorPage: standalone construction requires live wizard/panel/server state and raises GET_STATIC_SERVER_STATE/GET_PHOWIZARDPANEL/GET_SIZE.
+ItemHandle // cChildFieldsTreeView: requires a live tree view/DDO/open-table state.
+OnCreateTree // cChildFieldsTreeView: creates and initializes a live tree view.
+DoDeleteAllData // cChildFieldsTreeView: deletes live tree/DDO-backed data.
+DoDeleteAllData // cParentFieldsTreeview: deletes live parent-tree/DDO-backed data and requires a live tree view.
+CheckTransformValues // cSynchronize: cSynchronize.pkg requires real-application properties and globals (PSLICENSETYPE, PSSERIAL, OREINDEX) unavailable in the unit-test application.
+TransformValues // cSynchronize: cSynchronize.pkg requires real-application properties and globals (PSLICENSETYPE, PSSERIAL, OREINDEX) unavailable in the unit-test application.
+Page // CMStatPnl.pkg declares a real status panel and nested controls; it requires live panel activation/state and cannot be constructed safely in DFUnit.
+TextColor // cRDSTreeView: standalone TreeView construction has no window handle, and the method deliberately returns before changing piTextColor.
+OpenAllFileListTables // cReindex: opens every table in the live workspace filelist and can change application-wide open-file state.
+IsTableIndexError // cReindex: standalone construction invokes DoCheckToolFiles on file 0 and cannot be isolated from live table state.
+IndexString // cReindex: standalone construction invokes DoCheckToolFiles on file 0 and requires a safely open reindexable file.
+Deactivating // cChecklistCheckBox: runtime checkbox activation/deactivation event; standalone construction cannot exercise it safely or observably outside live UI state.
+Verify_Exit_Application // vsYNCconfirm: asks a Yes/No/Cancel warning box and coordinates live save/exit state.
+xExit_Loss_Confirmation // vsYNCconfirm: asks a Yes/No/Cancel warning box and coordinates live save/view state.
+MultiFields // cChildFieldsTreeView: requires live tree-item labels and initialized DDO/open-table state; standalone construction cannot produce the real appended-field label format safely.
+DoPadSncScheme // SncTable_DataDictionary: pads and saves live SncSchem records, and no isolated data-copy fixture is available.
+DoCheckToolFiles // cReindex: opens and validates live workspace tables and can ask reindex/abort confirmation dialogs.
+Error_Report // cSynchronize: cSynchronize.pkg requires real-application properties and globals (PSLICENSETYPE, PSSERIAL, OREINDEX) unavailable in the unit-test application.
+DoCopyItemSpace // cParentFieldsTreeview: requires a live parent tree, selected item, and initialized child tree/DDO state.
+Deleting // Sncthea_DataDictionary: decrements live SncTable/SncSys counters and writes records during deletion.
+Deleting // Snctrow_DataDictionary: decrements live SncTHea/SncSys counters and writes records during deletion.
+ShowCurrentSncTableRecord // cCJSyncTableCheckBoxGrid: standalone construction has no initialized COM grid/data source, and the method reads live grid selection state.
+piPreviousPage // cDbWizardPage: standalone construction requires the live wizard panel/static-server context and raises GET_PHOWIZARDPANEL/GET_SIZE.
+piNextPage // cDbWizardPage: standalone construction requires the live wizard panel/static-server context and raises GET_PHOWIZARDPANEL/GET_SIZE.
+OpenOdbcAdministrator // cControlPanel: starts the Windows ODBC Administrator external process and cannot run unattended.
+AddPage // cDbWizardWinXPStyle: standalone construction requires the live modal wizard panel/static-server context and raises invalid-message errors for wizard/page objects.
+IsChangedPrimaryIndex // missing or closed table state raises fatal/file-not-open errors; open state reverses the check and may call Stop_Box, so no unattended branch is safe.
+ReDisplayWindow // requires a live real-application main panel/window handle and only calls UpdateWindow on it.
+IsRetryOpenFileUpperUserName // retries opening an external database connection and can hang or show login/driver error dialogs.
+DoChangeRecordIdentity // rewrites integration .INT files under the live workspace data path and reopens source/destination files.
+Dump // cFieldsArray: writes pairs only to the console and has no state or return value to assert.
+Dump // cDSNArray: writes array values only to the console and has no state or return value to assert.
+Dump // cConstraintsArray: writes array values only to the console and has no state or return value to assert.
+Dump // cDefaultsArray: writes array values only to the console and has no state or return value to assert.
+Dump // cIndexArray: writes array values only to the console and has no state or return value to assert.
+Dump // cIndexArrayFromString: writes array values only to the console and has no state or return value to assert.
+Dump // cSynchFlagsArray: writes array values only to the console and has no state or return value to assert.
+Dump // cTransformMainArray: writes array values only to the console and has no state or return value to assert.
+DoAddToSncScheme // SncTable_DataDictionary: writes live SncSchem/SncSchemRow records and requires isolated setup support.
+Fill_List // SncTable_DataDictionary: populates live combo/list state and requires a real DD/view context.
+CancelIfPopupObject // cChecklistCheckBox: delegates Popup_State/Close_Panel to a live popup panel and standalone construction has no valid panel context.
+ToggleChecklistPanel // cCJCheckListPanel: requires a live COM dialog bar/panel state.
+ComVisible // cCJCheckListPanel: standalone construction has no live COM dialog bar; property is tied to panel/window state.
+OpenRegionalSettings // cControlPanel: launches the Windows Regional Settings external Control Panel process.
+FillFromTablesArray // cDbComboFormDataTable: requires live database/DDO/table/combo state.
+Refresh // cDbComboFormDataTable: requires live combo/DDO/grid state.
+IsDbTypeChanged // cDbComboformDriver: requires a live Main_DD/SncTable DDO and database-type fields.
+psSubTitle // cDbInteriorPage: requires live wizard/panel/static-server state.
+psSideImage // cDbExteriorPage: requires live wizard/panel/static-server state.
+psBottomText // cDbExteriorPage: requires live wizard/panel/static-server state.
+psLabel // cDbWizard: requires live wizard/panel/static-server state.
+OnEntering // cDbWizard: requires live wizard page/panel state.
+IsMoreData // cDynamicReadOnlyGrid: requires live open file/grid/DDO state.
+End // cDynamicReadOnlyGrid: requires live grid row/column state.
+PosSelectionField // cParentFieldsTreeview: requires live tree selection/DDO/open-table state.
+DoCopyItem // cParentFieldsTreeview: requires live tree/DDO/open-table state.
+peGridLineColor // cRDSTreeView: setter deliberately returns when Window_Handle is 0, and standalone construction has no live window.
+DoCopyRecords // cSynchronize: requires live source/destination files and synchronization state.
+CanEditColumn // cCJSyncTableCheckBoxGrid: requires a live initialized COM grid/column collection.
+MoveUp // cCJSyncTableCheckBoxGrid: requires live COM data source and selected row.
+MoveDown // cCJSyncTableCheckBoxGrid: requires live COM data source and selected row.
+ToggleItem // cCJSyncTableCheckBoxGrid: requires live COM grid/data source.
+ItemCount // cCJSyncTableCheckBoxGrid: requires live COM grid data source.
+Activating // cCJSyncTableCheckBoxGrid: loads live data and writes cursor/work state.
+IDValue // cCJSyncTableCheckBoxGrid: requires live COM data source and initialized ID column.
+Request_Clear_All // cCJSyncTableCheckBoxGrid: requires live COM grid/data source and footer state.
+AddFileToFileList // mutates the temporary filelist and structure state; isolated setup raised DataFlex error 4110 Structure not started.
+Creating // SncTable_DataDictionary: runtime lifecycle hook writes live SncSchem/SncSchemRow state and cannot use an isolated record copy.
+IsSelected // cCJSyncTableCheckBoxGrid: standalone construction has no initialized COM grid/data source.
+OnComMouseUp // cCJSyncTableCheckBoxGrid: COM runtime mouse event requires a live grid and performs Request_Save/footer updates.
+NextSet // cDynamicReadOnlyGrid: requires live open-file/grid/DDO state and working-message/UI navigation.
+Home // cDynamicReadOnlyGrid: requires live grid row/column state.
+CreateColumns // cDynamicReadOnlyGrid: requires a live open file/grid/DDO state.
+Creating // Sncthea_DataDictionary: runtime lifecycle hook increments live SncTable/SncSys counters and saves records.
+DoAddBackItem // cParentFieldsTreeview: requires a live tree view, initialized item state, and can split labels into live tree items.
+DoReLocateSplashScreen // Startup: requires a live splash screen, bitmap object, and activated main panel/window.
+DoUpdateSentinelPercentage // cSynchronize: requires a live status-panel object and real synchronization progress state.
+RegisterPage // cDbWizardWinXPStyle: requires a live wizard parent/page-object state and cannot be activated safely standalone.
+NumberOfPages // cDbWizardWinXPStyle: requires a live wizard page collection and standalone construction has no valid phoWizardPages object.
+ServerName // cDbComboformServer: standalone construction raises GET_STATIC_SERVER_STATE/GET_MAIN_DD and no isolated server DD/combo state is available.

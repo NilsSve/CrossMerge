@@ -1,0 +1,7 @@
+// The methods of the Add more tests round DFUnitTestBuilder started last: name|tests that called it then|rounds
+// before that added no test for it. The next analysis moves a method into MoreTestsDone.txt once more tests call
+// it, or once 2 rounds added none; until then, the next round gets it again.
+stripfile|1|1
+pbgethascurrrowid|1|1
+isdate|1|1
+strippath|1|1

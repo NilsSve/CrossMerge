@@ -1,4 +1,4 @@
-// UnitTests.src - the unit-test program of the CrossMerge workspace.
+﻿// UnitTests.src - the unit-test program of the CrossMerge workspace.
 //
 // It lives in the workspace's own AppSrc: DataFlex resolves a project name against the workspace's own
 // AppSrc path only, never a library's. New tests are added in oUnit_Tests.pkg - nothing here changes.
@@ -10,7 +10,8 @@
 //     UnitTests64.exe -c -o result.xml   the same, plus JUnit XML for a build server
 //     UnitTests64.exe -n                 open the window but do not run on startup
 
-Use DFAllEnt.pkg
+Use DFAllEnt.pkg 
+Define DFUNIT_ENABLE_COVERAGE for 1
 Use DFUnit.pkg
 Use cRDCApplication.pkg
 

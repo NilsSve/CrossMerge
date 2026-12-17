@@ -1,0 +1,133 @@
+﻿// Unit test stubs for AppSrc\cSyncTableCheckboxGrid.pkg, written by DFUnitTestBuilder 2026-12-16.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+Use cSyncTableCheckboxGrid.pkg
+
+Object oSyncTableCheckboxGrid_Tests is a cTestFixture
+
+    { Published = True }
+    Procedure Test_NumberSelectedItems
+        Handle hoSubject
+        Integer iResult
+
+        Get Create (RefClass(cSyncTableCheckboxGrid)) to hoSubject
+        Set Line_Width of hoSubject to 5 0
+        Set Matrix_Size of hoSubject to 5 3
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Set Select_State of hoSubject Item 0 to True
+        Set Select_State of hoSubject Item 5 to False
+        Set Select_State of hoSubject Item 10 to True
+        Get NumberSelectedItems of hoSubject to iResult
+        Send AssertIAreEqual 2 iResult "NumberSelectedItems counts checkbox rows at the start of each grid row"
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_SelectedDeletes_No_Delete_Selected
+        Handle hoSubject
+        String sResult
+
+        Get Create (RefClass(cSyncTableCheckboxGrid)) to hoSubject
+        Set Line_Width of hoSubject to 5 0
+        Set Matrix_Size of hoSubject to 5 1
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Set Select_State of hoSubject Item 3 to False
+        Set Select_State of hoSubject Item 4 to False
+        Get SelectedDeletes of hoSubject to sResult
+        Send AssertSAreEqual "0" sResult "SelectedDeletes returns 0 when neither delete checkbox is selected"
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_SelectedDeletes_Source_Selected
+        Handle hoSubject
+        String sResult
+
+        Get Create (RefClass(cSyncTableCheckboxGrid)) to hoSubject
+        Set Line_Width of hoSubject to 5 0
+        Set Matrix_Size of hoSubject to 5 1
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Set Select_State of hoSubject Item 3 to True
+        Set Select_State of hoSubject Item 4 to False
+        Get SelectedDeletes of hoSubject to sResult
+        Send AssertSAreEqual "2" sResult "SelectedDeletes returns 2 for a source delete selection"
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_SelectedDeletes_Target_Selected
+        Handle hoSubject
+        String sResult
+
+        Get Create (RefClass(cSyncTableCheckboxGrid)) to hoSubject
+        Set Line_Width of hoSubject to 5 0
+        Set Matrix_Size of hoSubject to 5 1
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Set Select_State of hoSubject Item 3 to False
+        Set Select_State of hoSubject Item 4 to True
+        Get SelectedDeletes of hoSubject to sResult
+        Send AssertSAreEqual "3" sResult "SelectedDeletes returns 3 for a target delete selection"
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_SelectedDeletes_Source_Takes_Precedence
+        Handle hoSubject
+        String sResult
+
+        Get Create (RefClass(cSyncTableCheckboxGrid)) to hoSubject
+        Set Line_Width of hoSubject to 5 0
+        Set Matrix_Size of hoSubject to 5 1
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Send Add_Item of hoSubject Msg_None ""
+        Set Select_State of hoSubject Item 3 to True
+        Set Select_State of hoSubject Item 4 to True
+        Get SelectedDeletes of hoSubject to sResult
+        Send AssertSAreEqual "2" sResult "SelectedDeletes keeps the source delete selection when both boxes are selected"
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_pbHidden
+        Handle hoSubject
+        Boolean bMode
+
+        Get Create (RefClass(cSyncTableCheckboxGrid)) to hoSubject
+        Move True to bMode
+        Set pbHidden of hoSubject to bMode
+        Send Assert (Visible_State(hoSubject) = False) "pbHidden True hides the grid"
+        Send Assert (Enabled_State(hoSubject) = False) "pbHidden True disables the grid"
+        Send Destroy of hoSubject
+    End_Procedure
+
+End_Object

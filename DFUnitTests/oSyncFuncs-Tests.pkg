@@ -1,0 +1,1010 @@
+﻿// oSyncFuncs-Tests.pkg - tests for SyncFuncs.pkg (RDSOpenAsFile, ExtractMode, SubLoadDriver).
+Use DFUnit\Fixturing\Fixture.pkg
+Use cDbUpdateFunctionLibrary.pkg
+Use SyncFuncs.pkg
+Use SncTable.dd
+
+Object oSyncFuncs_Tests is a cTestFixture
+    Set psTestFixtureName to "SyncFuncs - RDSOpenAsFile, ExtractMode, SubLoadDriver"
+
+    Property Handle phoDD 0
+    Property String psScratchDir ""
+
+    Procedure Setup
+        Handle hoDD
+        String sTempDir sDataPath
+        Integer iRetval
+
+        Get Create (RefClass(SncTable_DataDictionary)) to hoDD
+        Set phoDD to hoDD
+
+        Get vGetTempPath to sTempDir
+        Get vFolderFormat sTempDir to sTempDir
+        Move (sTempDir + "CrossMerge_SyncFuncs_Tests\") to sTempDir
+        Set psScratchDir to sTempDir
+        If (vFolderExists(sTempDir) = 0) Begin
+            Get vCreateDirectory sTempDir to iRetval
+        End
+
+        Get psDataPath of (phoWorkspace(ghoApplication)) to sDataPath
+        Get vFolderFormat sDataPath to sDataPath
+        Get vCopyFile (sDataPath + "CodeType.dat") (sTempDir + "CodeType.dat") to iRetval
+        Get vCopyFile (sDataPath + "CodeType.hdr") (sTempDir + "CodeType.hdr") to iRetval
+        Get vCopyFile (sDataPath + "CodeType.k1")  (sTempDir + "CodeType.k1")  to iRetval
+        Get vCopyFile (sDataPath + "CodeType.tag") (sTempDir + "CodeType.tag") to iRetval
+    End_Procedure
+
+    Procedure TearDown
+        Handle hoDD
+        String sTempDir
+        Integer iRetval
+
+        Close giFromFile
+        Close giToFile
+
+        Get phoDD to hoDD
+        If (hoDD <> 0) Begin
+            Send Destroy of hoDD
+            Set phoDD to 0
+        End
+
+        Get psScratchDir to sTempDir
+        If (sTempDir <> "" and vFolderExists(sTempDir) <> 0) Begin
+            Get vDeleteFile (sTempDir + "CodeType.dat") to iRetval
+            Get vDeleteFile (sTempDir + "CodeType.hdr") to iRetval
+            Get vDeleteFile (sTempDir + "CodeType.k1")  to iRetval
+            Get vDeleteFile (sTempDir + "CodeType.tag") to iRetval
+            Get vRemoveDirectory sTempDir to iRetval
+        End
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_RDSOpenAsFile_Empty_Table_Returns_Zero
+        Handle hoDD
+        Integer iResult
+
+        Get phoDD to hoDD
+        Send Clear of hoDD
+        Get RDSOpenAsFile hoDD True True to iResult
+        Send AssertIAreEqual 0 iResult "Empty FromDataTable returns 0."
+
+        Get RDSOpenAsFile hoDD False True to iResult
+        Send AssertIAreEqual 0 iResult "Empty ToDataTable returns 0."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_RDSOpenAsFile_None_Table_Returns_Zero
+        Handle hoDD
+        Integer iResult
+
+        Get phoDD to hoDD
+        Send Clear of hoDD
+        Set Field_Changed_Value of hoDD Field SncTable.FromDataTable to CS_None
+        Get RDSOpenAsFile hoDD True True to iResult
+        Send AssertIAreEqual 0 iResult "<None> FromDataTable returns 0."
+    End_Procedure
+
+    // Shows a bug: RDSOpenAsFile promises 0 for an unavailable DataFlex table, but Open raises fatal error 75 in batch mode.
+    { Published = True }
+    Procedure Test_RDSOpenAsFile_Missing_DataFlex_Table_Batch_Returns_Zero
+        Handle hoDD
+        Integer iResult
+
+        Get phoDD to hoDD
+        Send Clear of hoDD
+        Set Field_Changed_Value of hoDD Field SncTable.FromDbType    to EN_DbTypeDataFlex
+        Set Field_Changed_Value of hoDD Field SncTable.FromDriver    to DATAFLEX_ID
+        Set Field_Changed_Value of hoDD Field SncTable.FromFilePath  to (psScratchDir(Self))
+        Set Field_Changed_Value of hoDD Field SncTable.FromDataTable to "NoSuchTable.dat"
+
+        Get RDSOpenAsFile hoDD True True to iResult
+        Send AssertIAreEqual 0 iResult "Missing DataFlex table in batch mode returns 0."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_RDSOpenAsFile_Opens_From_DataFlex_Table
+        Handle hoDD
+        Integer iResult
+        Boolean bOpen
+
+        Get phoDD to hoDD
+        Send Clear of hoDD
+        Set Field_Changed_Value of hoDD Field SncTable.FromDbType    to EN_DbTypeDataFlex
+        Set Field_Changed_Value of hoDD Field SncTable.FromDriver    to DATAFLEX_ID
+        Set Field_Changed_Value of hoDD Field SncTable.FromFilePath  to (psScratchDir(Self))
+        Set Field_Changed_Value of hoDD Field SncTable.FromDataTable to "CodeType.dat"
+
+        Get RDSOpenAsFile hoDD True True to iResult
+        Send AssertIAreEqual giFromFile iResult "Valid From table opens on giFromFile."
+        Get_Attribute DF_FILE_OPENED of giFromFile to bOpen
+        Send Assert bOpen "giFromFile should be opened."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_RDSOpenAsFile_Opens_To_DataFlex_Table
+        Handle hoDD
+        Integer iResult
+        Boolean bOpen
+
+        Get phoDD to hoDD
+        Send Clear of hoDD
+        Set Field_Changed_Value of hoDD Field SncTable.ToDbType    to EN_DbTypeDataFlex
+        Set Field_Changed_Value of hoDD Field SncTable.ToDriver    to DATAFLEX_ID
+        Set Field_Changed_Value of hoDD Field SncTable.ToFilePath  to (psScratchDir(Self))
+        Set Field_Changed_Value of hoDD Field SncTable.ToDataTable to "CodeType.dat"
+
+        Get RDSOpenAsFile hoDD False True to iResult
+        Send AssertIAreEqual giToFile iResult "Valid To table opens on giToFile."
+        Get_Attribute DF_FILE_OPENED of giToFile to bOpen
+        Send Assert bOpen "giToFile should be opened."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_RDSOpenAsFile_Missing_Server_Returns_Zero
+        Handle hoDD
+        Integer iResult
+
+        Get phoDD to hoDD
+        Send Clear of hoDD
+        Set Field_Changed_Value of hoDD Field SncTable.FromDbType    to EN_DbTypeMSSQL
+        Set Field_Changed_Value of hoDD Field SncTable.FromDriver    to MSSQLDRV_ID
+        Set Field_Changed_Value of hoDD Field SncTable.FromServer    to ""
+        Set Field_Changed_Value of hoDD Field SncTable.FromDataTable to "TableName"
+
+        Get RDSOpenAsFile hoDD True False to iResult
+        Send AssertIAreEqual 0 iResult "Missing SQL server in interactive mode returns 0."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ExtractMode_Numeric_To_Symbol
+        Send AssertSAreEqual "<"        (ExtractMode("0 x")) "Mode 0"
+        Send AssertSAreEqual "<="       (ExtractMode("1 x")) "Mode 1"
+        Send AssertSAreEqual "="        (ExtractMode("2 x")) "Mode 2"
+        Send AssertSAreEqual ">="       (ExtractMode("3 x")) "Mode 3"
+        Send AssertSAreEqual ">"        (ExtractMode("4 x")) "Mode 4"
+        Send AssertSAreEqual "<>"       (ExtractMode("5 x")) "Mode 5"
+        Send AssertSAreEqual "Matches"  (ExtractMode("6 x")) "Mode 6"
+        Send AssertSAreEqual "Contains" (ExtractMode("7 x")) "Mode 7"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ExtractMode_Symbol_To_Numeric
+        Send AssertSAreEqual "0" (ExtractMode("< x"))        "Symbol <"
+        Send AssertSAreEqual "1" (ExtractMode("<= x"))       "Symbol <="
+        Send AssertSAreEqual "2" (ExtractMode("= x"))        "Symbol ="
+        Send AssertSAreEqual "3" (ExtractMode(">= x"))       "Symbol >="
+        Send AssertSAreEqual "4" (ExtractMode("> x"))        "Symbol >"
+        Send AssertSAreEqual "5" (ExtractMode("<> x"))       "Symbol <>"
+        Send AssertSAreEqual "6" (ExtractMode("Matches x"))  "Symbol Matches"
+        Send AssertSAreEqual "7" (ExtractMode("Contains x")) "Symbol Contains"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ExtractMode_Invalid_Or_No_Space
+        Send AssertSAreEqual "" (ExtractMode(""))         "Empty string"
+        Send AssertSAreEqual "" (ExtractMode("2"))        "No space"
+        Send AssertSAreEqual "" (ExtractMode("="))        "Operator with no space"
+        Send AssertSAreEqual "" (ExtractMode("LIKE x"))   "Unknown operator"
+        Send AssertSAreEqual "" (ExtractMode("8 x"))      "Out of range digit"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_SubLoadDriver_DataFlex_Returns_Zero
+        Send AssertSAreEqual "0" (SubLoadDriver(DATAFLEX_ID, True))  "DATAFLEX in batch mode"
+        Send AssertSAreEqual "0" (SubLoadDriver(DATAFLEX_ID, False)) "DATAFLEX in interactive mode"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_SubLoadDriver_Missing_Driver_Batch_Returns_Warning
+        String sResult
+
+        Get SubLoadDriver "NO_SUCH_DRV" True to sResult
+        Send AssertSAreEqual "WARNING! Could not find the connectivity kit database driver NO_SUCH_DRV" sResult "Missing driver in batch mode"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_IsLoadCheckDriver
+        String sDriver
+        Boolean bBatch
+        String sResult
+
+        Move "  NO_SUCH_DRIVER  " to sDriver
+        Move True to bBatch
+        Get IsLoadCheckDriver sDriver bBatch to sResult
+        Send AssertSAreEqual "Case error in function IsLoadCheckDriver (Sysfuncs)" sResult "Unknown driver in batch mode"
+
+        Set pbDFBTRDRV of oDrvArray to True
+        Get IsLoadCheckDriver DFBTRDRV_ID False to sResult
+        Send AssertSAreEqual "0" sResult "Cached Pervasive driver in interactive mode"
+        Set pbDFBTRDRV of oDrvArray to False
+
+        Set pbODBC_DRV of oDrvArray to True
+        Get IsLoadCheckDriver ODBC_DRV_ID False to sResult
+        Send AssertSAreEqual "0" sResult "Cached ODBC driver in interactive mode"
+        Set pbODBC_DRV of oDrvArray to False
+
+        Set pbDB2_DRV of oDrvArray to True
+        Get IsLoadCheckDriver DB2_DRV_ID False to sResult
+        Send AssertSAreEqual "0" sResult "Cached DB2 driver in interactive mode"
+        Set pbDB2_DRV of oDrvArray to False
+
+        Set pbMSSQLDRV of oDrvArray to True
+        Get IsLoadCheckDriver MSSQLDRV_ID False to sResult
+        Send AssertSAreEqual "0" sResult "Cached Microsoft SQL driver in interactive mode"
+        Set pbMSSQLDRV of oDrvArray to False
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_FieldType
+        Integer iType
+        String sResult
+
+        Move DF_ASCII to iType
+        Get FieldType iType to sResult
+        Send AssertSAreEqual "ASCII" sResult "ASCII field type"
+
+        Move DF_BCD to iType
+        Get FieldType iType to sResult
+        Send AssertSAreEqual "Numeric" sResult "BCD field type"
+
+        Move DF_DATE to iType
+        Get FieldType iType to sResult
+        Send AssertSAreEqual "Date" sResult "Date field type"
+
+        Move DF_TEXT to iType
+        Get FieldType iType to sResult
+        Send AssertSAreEqual "Text" sResult "Text field type"
+
+        Move DF_BINARY to iType
+        Get FieldType iType to sResult
+        Send AssertSAreEqual "Binary" sResult "Binary field type"
+
+        Move DF_OVERLAP to iType
+        Get FieldType iType to sResult
+        Send AssertSAreEqual "Overlap" sResult "Overlap field type"
+
+        Move 999 to iType
+        Get FieldType iType to sResult
+        Send AssertSAreEqual "UNKNOWN" sResult "Unknown field type"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_StripExt
+        String sFilePath
+        String sResult
+
+        Move "C:\Temp\data.txt" to sFilePath
+        Get StripExt sFilePath to sResult
+        Send AssertSAreEqual "C:\Temp\data" sResult "StripExt removes the final extension"
+
+        Move "C:\Temp\README" to sFilePath
+        Get StripExt sFilePath to sResult
+        Send AssertSAreEqual "C:\Temp\README" sResult "StripExt leaves an extensionless path unchanged"
+
+        Move "" to sFilePath
+        Get StripExt sFilePath to sResult
+        Send AssertSAreEqual "" sResult "StripExt handles an empty path"
+
+        Move "C:\Temp\.env" to sFilePath
+        Get StripExt sFilePath to sResult
+        Send AssertSAreEqual "C:\Temp\" sResult "StripExt treats a leading dot as an extension separator"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_IsCurrentDriverVersion
+        String sResult
+
+        Get IsCurrentDriverVersion DATAFLEX_ID to sResult
+        Send AssertSAreEqual "0" sResult "DataFlex always reports a current driver."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_IsCurrentDriverVersion_Missing_Driver_Dll
+        String sResult
+
+        Get IsCurrentDriverVersion "NO_SUCH_DRIVER" to sResult
+        Send AssertSAreEqual "-1" sResult "A missing driver DLL reports not found"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_UpperFirstChar
+        String sResult
+
+        Get UpperFirstChar "hello" to sResult
+        Send AssertSAreEqual "Hello" sResult "UpperFirstChar capitalizes a lowercase word"
+
+        Get UpperFirstChar "HELLO" to sResult
+        Send AssertSAreEqual "Hello" sResult "UpperFirstChar lowercases the remaining letters"
+
+        Get UpperFirstChar "hELLO WORLD" to sResult
+        Send AssertSAreEqual "Hello world" sResult "UpperFirstChar normalizes mixed case"
+
+        Get UpperFirstChar "<hello" to sResult
+        Send AssertSAreEqual "<hello" sResult "UpperFirstChar preserves an operator prefix"
+
+        Get UpperFirstChar "" to sResult
+        Send AssertSAreEqual "" sResult "UpperFirstChar accepts an empty string"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ConvertCMDbTypeToDriverID
+        Integer iCMDbType
+        String sResult
+
+        Move EN_DbTypeDataFlex to iCMDbType
+        Get ConvertCMDbTypeToDriverID iCMDbType to sResult
+        Send AssertSAreEqual DATAFLEX_ID sResult "ConvertCMDbTypeToDriverID maps DataFlex"
+
+        Move EN_DbTypeDB2 to iCMDbType
+        Get ConvertCMDbTypeToDriverID iCMDbType to sResult
+        Send AssertSAreEqual DB2_DRV_ID sResult "ConvertCMDbTypeToDriverID maps DB2"
+
+        Move EN_DbTypeMSSQL to iCMDbType
+        Get ConvertCMDbTypeToDriverID iCMDbType to sResult
+        Send AssertSAreEqual MSSQLDRV_ID sResult "ConvertCMDbTypeToDriverID maps MS SQL"
+
+        Move EN_DbTypeMySQL to iCMDbType
+        Get ConvertCMDbTypeToDriverID iCMDbType to sResult
+        Send AssertSAreEqual ODBC_DRV_ID sResult "ConvertCMDbTypeToDriverID maps MySQL"
+
+        Move EN_DbTypeOracle to iCMDbType
+        Get ConvertCMDbTypeToDriverID iCMDbType to sResult
+        Send AssertSAreEqual ODBC_DRV_ID sResult "ConvertCMDbTypeToDriverID maps Oracle"
+
+        Move EN_DbTypePostgre to iCMDbType
+        Get ConvertCMDbTypeToDriverID iCMDbType to sResult
+        Send AssertSAreEqual ODBC_DRV_ID sResult "ConvertCMDbTypeToDriverID maps PostgreSQL"
+
+        Move EN_DbTypePervasive to iCMDbType
+        Get ConvertCMDbTypeToDriverID iCMDbType to sResult
+        Send AssertSAreEqual DFBTRDRV_ID sResult "ConvertCMDbTypeToDriverID maps Pervasive"
+
+        Move -1 to iCMDbType
+        Get ConvertCMDbTypeToDriverID iCMDbType to sResult
+        Send AssertSAreEqual DATAFLEX_ID sResult "ConvertCMDbTypeToDriverID defaults unknown types to DataFlex"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_LoginExtract
+        String sLogin
+        String sKeyWord
+        String sResult
+
+        Move "PWD=secret" to sLogin
+        Move "PWD" to sKeyWord
+        Get LoginExtract sLogin sKeyWord to sResult
+        Send AssertSAreEqual "secret" sResult "LoginExtract returns the value at the end of the login string."
+
+        Move "UID=sa;PWD=secret" to sLogin
+        Move "MISSING" to sKeyWord
+        Get LoginExtract sLogin sKeyWord to sResult
+        Send AssertSAreEqual "" sResult "LoginExtract returns an empty string when the keyword is absent."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ExtractValue
+        String sText
+        String sDelimit
+        String sResult
+
+        Move "alpha=beta" to sText
+        Move "=" to sDelimit
+        Get ExtractValue sText sDelimit to sResult
+        Send AssertSAreEqual "alpha" sResult "ExtractValue returns text before the delimiter."
+
+        Move "nodelimiter" to sText
+        Move "=" to sDelimit
+        Get ExtractValue sText sDelimit to sResult
+        Send AssertSAreEqual "nodelimiter" sResult "ExtractValue returns the full text when the delimiter is absent."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_IsHighFileListNumber
+        Integer iResult
+
+        Get IsHighFileListNumber to iResult
+        Send Assert (iResult > 0) "IsHighFileListNumber should return one more than the highest used file number."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_DataflexNameOnly
+        String sFullPath
+        String sResult
+
+        Move "C:\Temp\Customer.dat" to sFullPath
+        Get DataflexNameOnly sFullPath to sResult
+        Send AssertSAreEqual "Customer" sResult "DataflexNameOnly removes the path and extension"
+
+        Move "Customer" to sFullPath
+        Get DataflexNameOnly sFullPath to sResult
+        Send AssertSAreEqual "Customer" sResult "DataflexNameOnly handles a name without a path or extension"
+
+        Move "" to sFullPath
+        Get DataflexNameOnly sFullPath to sResult
+        Send AssertSAreEqual "" sResult "DataflexNameOnly handles an empty path"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_DFMajorRev
+        String sResult
+
+        Get DFMajorRev to sResult
+        Send AssertSAreEqual "26" sResult "DFMajorRev reports the DataFlex 26 major revision"
+    End_Procedure
+
+End_Object
+
+// Unit test stubs for AppSrc\SyncFuncs.pkg, written by DFUnitTestBuilder 2026-12-15.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+
+Object oSyncFuncs_MoreTests is a cTestFixture
+    Property String psScratchDir ""
+    Property Integer piScratchFile 0
+
+    Procedure Setup
+        String sTempDir sDataPath
+        Integer iRetval
+
+        Get vGetTempPath to sTempDir
+        Get vFolderFormat sTempDir to sTempDir
+        If (Right(sTempDir, 1) = "\") Begin
+            Move (Left(sTempDir, Length(sTempDir) - 1)) to sTempDir
+        End
+        Move (sTempDir + "\CrossMerge_SyncFuncs_More_Tests") to sTempDir
+        Set psScratchDir to sTempDir
+        If (vFolderExists(sTempDir) = 0) Begin
+            Get vCreateDirectory sTempDir to iRetval
+        End
+
+        Get psDataPath of (phoWorkspace(ghoApplication)) to sDataPath
+        Get vFolderFormat sDataPath to sDataPath
+        Get vCopyFile (sDataPath + "CodeType.dat") (sTempDir + "\CodeType.dat") to iRetval
+        Get vCopyFile (sDataPath + "CodeType.hdr") (sTempDir + "\CodeType.hdr") to iRetval
+        Get vCopyFile (sDataPath + "CodeType.k1")  (sTempDir + "\CodeType.k1")  to iRetval
+        Get vCopyFile (sDataPath + "CodeType.tag") (sTempDir + "\CodeType.tag") to iRetval
+    End_Procedure
+
+    Procedure TearDown
+        Integer iFile iRetval
+        String sScratchDir
+
+        Get piScratchFile to iFile
+        If (iFile <> 0) Begin
+            Get_Attribute DF_FILE_OPENED of iFile to iRetval
+            If (iRetval) Begin
+                Close iFile
+            End
+            Set piScratchFile to 0
+        End
+
+        Get psScratchDir to sScratchDir
+        If (sScratchDir <> "" and vFolderExists(sScratchDir) <> 0) Begin
+            Get vDeleteFile (sScratchDir + "\X_File.int")  to iRetval
+            Get vDeleteFile (sScratchDir + "\X_Field.int") to iRetval
+            Get vDeleteFile (sScratchDir + "\X_Index.int") to iRetval
+            Get vDeleteFile (sScratchDir + "\CodeType.dat") to iRetval
+            Get vDeleteFile (sScratchDir + "\CodeType.hdr") to iRetval
+            Get vDeleteFile (sScratchDir + "\CodeType.k1")  to iRetval
+            Get vDeleteFile (sScratchDir + "\CodeType.tag") to iRetval
+            Get vRemoveDirectory sScratchDir to iRetval
+        End
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_CreateX$Files
+        String sPath
+        Integer iResult
+        Integer iExists
+
+        Get psScratchDir to sPath
+        Get CreateX$Files sPath to iResult
+        Send AssertIAreEqual 1 iResult "CreateX$Files reports all intermediate files exist"
+
+        Get vFilePathExists (sPath + "\X_File.int") to iExists
+        Send Assert iExists "CreateX$Files creates X_File.int"
+        Get vFilePathExists (sPath + "\X_Field.int") to iExists
+        Send Assert iExists "CreateX$Files creates X_Field.int"
+        Get vFilePathExists (sPath + "\X_Index.int") to iExists
+        Send Assert iExists "CreateX$Files creates X_Index.int"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_CreateX$Files_When_Files_Already_Exist
+        String sPath
+        Integer iResult iSecondResult
+
+        Get psScratchDir to sPath
+        Get CreateX$Files sPath to iResult
+        Send AssertIAreEqual 1 iResult "CreateX$Files creates the intermediate files."
+        Get CreateX$Files sPath to iSecondResult
+        Send AssertIAreEqual 1 iSecondResult "CreateX$Files returns success when all intermediate files already exist."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_StripFile
+        String sFilePath
+        String sResult
+
+        Move "C:\Temp\data.txt" to sFilePath
+        Get StripFile sFilePath to sResult
+        Send AssertSAreEqual "C:\Temp" sResult "StripFile removes the final file name"
+
+        Move "data.txt" to sFilePath
+        Get StripFile sFilePath to sResult
+        Send AssertSAreEqual "" sResult "StripFile returns empty for a name without a path"
+
+        Move "C:\\" to sFilePath
+        Get StripFile sFilePath to sResult
+        Send AssertSAreEqual "C:\" sResult "StripFile handles a root path"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_FieldSpecs
+        Integer iFile
+        Integer iField
+        String sResult
+        String sScratchDir
+        Integer iOpened
+
+        Move SncTable.File_Number to iFile
+        Move 1 to iField
+        Get_Attribute DF_FILE_OPENED of iFile to iOpened
+        Send Assert iOpened "FieldSpecs fixture table is open"
+        If (iOpened) Begin
+            Get FieldSpecs iFile iField to sResult
+            Send Assert (Pos("(", sResult) > 0) "FieldSpecs includes field type information"
+        End
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_StripPath
+        String sFilePath
+        String sResult
+
+        Move "C:\Temp\data.txt" to sFilePath
+        Get StripPath sFilePath to sResult
+        Send AssertSAreEqual "data.txt" sResult "StripPath removes the directory"
+
+        Move "data.txt" to sFilePath
+        Get StripPath sFilePath to sResult
+        Send AssertSAreEqual "data.txt" sResult "StripPath returns a name without a directory"
+
+        Move "" to sFilePath
+        Get StripPath sFilePath to sResult
+        Send AssertSAreEqual "" sResult "StripPath handles an empty path"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_DDObjectId
+        Handle hoDD
+        Integer iFile
+        String sField
+        Handle hoResult
+
+        Get Create (RefClass(SncTable_DataDictionary)) to hoDD
+        Send Clear of hoDD
+        Move SncTable.File_Number to iFile
+        Move "FromServer" to sField
+        Get DDObjectId hoDD iFile sField to hoResult
+        Send AssertIAreEqual 0 hoResult "DDObjectId returns zero for an unknown field"
+        Send Destroy of hoDD
+    End_Procedure
+
+End_Object
+
+// Unit test stubs for AppSrc\SyncFuncs.pkg, written by DFUnitTestBuilder 2026-12-15.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+
+Object oSyncFuncs_MoreTests is a cTestFixture
+
+    Property String psScratchDir ""
+    Property String psOriginalDataPath ""
+
+    Procedure Setup
+        String sTempDir sOriginalPath sDataPath
+        Integer iRetval
+
+        Get psDataPath of (phoWorkspace(ghoApplication)) to sOriginalPath
+        Set psOriginalDataPath to sOriginalPath
+
+        Get vGetTempPath to sTempDir
+        Get vFolderFormat sTempDir to sTempDir
+        If (Right(sTempDir, 1) = "\") Begin
+            Move (Left(sTempDir, Length(sTempDir) - 1)) to sTempDir
+        End
+        Move (sTempDir + "\CrossMerge_DoCreateIntFile_Tests") to sTempDir
+        Set psScratchDir to sTempDir
+        If (vFolderExists(sTempDir) = 0) Begin
+            Get vCreateDirectory sTempDir to iRetval
+        End
+
+        Get vFolderFormat sTempDir to sDataPath
+        Set psDataPath of (phoWorkspace(ghoApplication)) to sDataPath
+    End_Procedure
+
+    Procedure TearDown
+        String sScratchDir sOriginalPath
+        Integer iRetval
+
+        Get psOriginalDataPath to sOriginalPath
+        Set psDataPath of (phoWorkspace(ghoApplication)) to sOriginalPath
+
+        Get psScratchDir to sScratchDir
+        If (sScratchDir <> "" and vFolderExists(sScratchDir) <> 0) Begin
+            Get vDeleteFile (sScratchDir + "\DoCreateIntTest.int") to iRetval
+            Get vDeleteFile (sScratchDir + "\DoCreateIntTest.cch") to iRetval
+            Get vRemoveDirectory sScratchDir to iRetval
+        End
+    End_Procedure
+
+    Procedure _ReadFileText String sFileName String ByRef sContents
+        Integer iChannel
+        String sChunk
+
+        Move "" to sContents
+        Get Seq_New_Channel to iChannel
+        If (iChannel < 0) Begin
+            Procedure_Return
+        End
+
+        Direct_Input channel iChannel sFileName
+        If (SeqEof) Begin
+            Close_Input channel iChannel
+            Send Seq_Release_Channel iChannel
+            Procedure_Return
+        End
+        Repeat
+            Read_Block channel iChannel sChunk 4096
+            Append sContents sChunk
+        Until (SeqEof)
+        Close_Input channel iChannel
+        Send Seq_Release_Channel iChannel
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_DoCreateIntFile_SQL_Driver
+        String sDriver
+        String sServer
+        String sTable
+        String sOwner
+        Integer iRecordIdentity
+        String sScratchDir sFileName sContents
+        Integer iExists
+
+        Move MSSQLDRV_ID to sDriver
+        Move "SQLSERVER01" to sServer
+        Move "DoCreateIntTest" to sTable
+        Move "dbo" to sOwner
+        Move 7 to iRecordIdentity
+
+        Send DoCreateIntFile sDriver sServer sTable sOwner iRecordIdentity
+        Get psScratchDir to sScratchDir
+        Move (sScratchDir + "\DoCreateIntTest.int") to sFileName
+        Get vFilePathExists sFileName to iExists
+        Send Assert iExists "DoCreateIntFile creates the .int file"
+        If (iExists) Begin
+            Send _ReadFileText sFileName (&sContents)
+            Send Assert (Pos("DRIVER_NAME " + MSSQLDRV_ID, sContents) > 0) "Writes the SQL driver name"
+            Send Assert (Pos("SERVER_NAME SQLSERVER01", sContents) > 0) "Writes the SQL server name"
+            Send Assert (Pos("DATABASE_NAME DoCreateIntTest", sContents) > 0) "Writes the database name"
+            Send Assert (Pos("SCHEMA_NAME dbo", sContents) > 0) "Writes the owner as schema"
+            Send Assert (Pos("INDEX_SEGMENT_FIELD 7", sContents) > 0) "Writes the record identity field"
+        End
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_DoCreateIntFile_Pervasive_Replaces_Existing_File
+        String sDriver
+        String sServer
+        String sTable
+        String sOwner
+        Integer iRecordIdentity
+        String sScratchDir sFileName sContents
+        Integer iChnl iExists iRetval
+
+        Move DFBTRDRV_ID to sDriver
+        Move "" to sServer
+        Move "DoCreateIntTest" to sTable
+        Move "" to sOwner
+        Move 12 to iRecordIdentity
+        Get psScratchDir to sScratchDir
+        Move (sScratchDir + "\DoCreateIntTest.int") to sFileName
+
+        Get Seq_New_Channel to iChnl
+        Direct_Output channel iChnl sFileName
+        Writeln Channel iChnl "OLD CONTENT"
+        Close_Output Channel iChnl
+        Send Seq_Release_Channel iChnl
+
+        Send DoCreateIntFile sDriver sServer sTable sOwner iRecordIdentity
+        Get vFilePathExists sFileName to iExists
+        Send Assert iExists "DoCreateIntFile replaces an existing .int file"
+        If (iExists) Begin
+            Send _ReadFileText sFileName (&sContents)
+            Send Assert (Pos("DRIVER_NAME " + DFBTRDRV_ID, sContents) > 0) "Writes the Pervasive driver name"
+            Send Assert (Pos("SERVER_NAME ", sContents) = 0) "Omits an empty server name"
+            Send Assert (Pos("DATABASE_NAME ", sContents) = 0) "Omits the database name for Pervasive"
+            Send Assert (Pos("SCHEMA_NAME ", sContents) = 0) "Omits an empty owner"
+            Send Assert (Pos("INDEX_SEGMENT_FIELD 12", sContents) > 0) "Writes the Pervasive identity field"
+            Send Assert (Pos("OLD CONTENT", sContents) = 0) "Does not preserve stale file content"
+        End
+    End_Procedure
+
+End_Object
+
+// Unit test stubs for AppSrc\SyncFuncs.pkg, written by DFUnitTestBuilder 2026-12-15.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+
+Object oSyncFuncs_MoreTests is a cTestFixture
+
+    Property String psScratchDir ""
+    Property String psOriginalOpenPath ""
+
+    Procedure Setup
+        String sTempDir sDataPath sOriginalPath
+        Integer iRetval
+
+        Get_Attribute DF_OPEN_PATH to sOriginalPath
+        Set psOriginalOpenPath to sOriginalPath
+
+        Get vGetTempPath to sTempDir
+        Get vFolderFormat sTempDir to sTempDir
+        If (Right(sTempDir, 1) = "\") Begin
+            Move (Left(sTempDir, Length(sTempDir) - 1)) to sTempDir
+        End
+        Move (sTempDir + "\CrossMerge_SyncFuncs_More_Tests") to sTempDir
+        Set psScratchDir to sTempDir
+        If (vFolderExists(sTempDir) = 0) Begin
+            Get vCreateDirectory sTempDir to iRetval
+        End
+
+        Get psDataPath of (phoWorkspace(ghoApplication)) to sDataPath
+        Get vFolderFormat sDataPath to sDataPath
+        Get vCopyFile (sDataPath + "CodeType.dat") (sTempDir + "\FindMe.dat") to iRetval
+        Set_Attribute DF_OPEN_PATH to sTempDir
+    End_Procedure
+
+    Procedure TearDown
+        String sTempDir sOriginalPath
+        Integer iRetval
+
+        Get psOriginalOpenPath to sOriginalPath
+        Set_Attribute DF_OPEN_PATH to sOriginalPath
+
+        Get psScratchDir to sTempDir
+        If (sTempDir <> "" and vFolderExists(sTempDir) <> 0) Begin
+            Get vDeleteFile (sTempDir + "\FindMe.dat") to iRetval
+            Get vRemoveDirectory sTempDir to iRetval
+        End
+    End_Procedure
+
+    // Shows a bug: Find_File doubles the directory separator when DF_OPEN_PATH contains a directory without a trailing semicolon.
+    { Published = True }
+    Procedure Test_Find_File
+        String sResult
+        String sScratchDir
+
+        Get psScratchDir to sScratchDir
+        Get Find_File "FindMe.dat" to sResult
+        Send AssertSAreEqual (sScratchDir + "\FindMe.dat") sResult "Finds a file on DF_OPEN_PATH"
+
+        Get Find_File "Missing.dat" to sResult
+        Send AssertSAreEqual "" sResult "Missing file returns an empty name"
+
+        Get Find_File (sScratchDir + "\FindMe.dat") to sResult
+        Send AssertSAreEqual (sScratchDir + "\FindMe.dat") sResult "A name containing a path separator is returned as-is"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_Find_File_With_Empty_Open_Path
+        String sResult
+
+        Set_Attribute DF_OPEN_PATH to ""
+        Get Find_File "FindMe.dat" to sResult
+        Send AssertSAreEqual "" sResult "An empty DF_OPEN_PATH returns no found file."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ConvertDbTypeToDriver
+        Integer iDbType
+        String sResult
+
+        Move EN_DbTypeDataFlex to iDbType
+        Get ConvertDbTypeToDriver iDbType to sResult
+        Send AssertSAreEqual DATAFLEX_ID sResult "DataFlex database type"
+
+        Move EN_DbTypeDB2 to iDbType
+        Get ConvertDbTypeToDriver iDbType to sResult
+        Send AssertSAreEqual DB2_DRV_ID sResult "DB2 database type"
+
+        Move EN_DbTypeMSSQL to iDbType
+        Get ConvertDbTypeToDriver iDbType to sResult
+        Send AssertSAreEqual MSSQLDRV_ID sResult "Microsoft SQL database type"
+
+        Move EN_DbTypeMySQL to iDbType
+        Get ConvertDbTypeToDriver iDbType to sResult
+        Send AssertSAreEqual ODBC_DRV_ID sResult "MySQL database type"
+
+        Move EN_DbTypeOracle to iDbType
+        Get ConvertDbTypeToDriver iDbType to sResult
+        Send AssertSAreEqual ODBC_DRV_ID sResult "Oracle database type"
+
+        Move EN_DbTypePostgre to iDbType
+        Get ConvertDbTypeToDriver iDbType to sResult
+        Send AssertSAreEqual ODBC_DRV_ID sResult "PostgreSQL database type"
+
+        Move EN_DbTypePervasive to iDbType
+        Get ConvertDbTypeToDriver iDbType to sResult
+        Send AssertSAreEqual DFBTRDRV_ID sResult "Pervasive database type"
+
+        Move 999 to iDbType
+        Get ConvertDbTypeToDriver iDbType to sResult
+        Send AssertSAreEqual "" sResult "Unknown database type"
+    End_Procedure
+
+End_Object
+
+// Unit test stubs for AppSrc\SyncFuncs.pkg, written by DFUnitTestBuilder 2026-12-15.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+
+Object oSyncFuncs_MoreTests is a cTestFixture
+
+    Property Handle phoDD 0
+
+    Procedure Setup
+        Handle hoDD
+
+        Get Create (RefClass(SncTable_DataDictionary)) to hoDD
+        Set phoDD to hoDD
+        Send Clear of hoDD
+    End_Procedure
+
+    Procedure TearDown
+        Handle hoDD
+
+        Get phoDD to hoDD
+        If (hoDD <> 0) Begin
+            Send Destroy of hoDD
+            Set phoDD to 0
+        End
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_UpdateSncTableRecordFromSQLConnectionStruct
+        Boolean bFrom
+        Handle hoDD
+        tSQLConnection SQLConnection
+        Boolean bResult
+        String sValue
+
+        Get phoDD to hoDD
+        Set Field_Changed_Value of hoDD Field SncTable.FromServer to "OldServer"
+        Set Field_Changed_Value of hoDD Field SncTable.FromDatabase to "OldDatabase"
+        Set Field_Changed_Value of hoDD Field SncTable.FromDataTable to "OldTable"
+        Move True to SQLConnection.bTrusted
+        Move MSSQLDRV_ID to SQLConnection.sDriverID
+        Move "ConnectionOne" to SQLConnection.sConnectionID
+        Move EN_DbTypeMSSQL to SQLConnection.iDbType
+        Move "NewServer" to SQLConnection.sServer
+        Move "NewDatabase" to SQLConnection.sDatabase
+        Move "sa" to SQLConnection.sUserID
+        Move "secret" to SQLConnection.sPassword
+        Move "dbo" to SQLConnection.sSchema
+
+        Move True to bFrom
+        Get UpdateSncTableRecordFromSQLConnectionStruct bFrom hoDD SQLConnection to bResult
+        Send Assert bResult "UpdateSncTableRecordFromSQLConnectionStruct returns success"
+        Get Field_Current_Value of hoDD Field SncTable.FromDataTable to sValue
+        Send AssertSAreEqual "" sValue "Changed server and database clear the From table"
+        Get Field_Current_Value of hoDD Field SncTable.FromConnectionID to sValue
+        Send AssertSAreEqual "ConnectionOne" sValue "Updates the From connection ID"
+        Get Field_Current_Value of hoDD Field SncTable.FromServer to sValue
+        Send AssertSAreEqual "NewServer" sValue "Updates the From server"
+        Get Field_Current_Value of hoDD Field SncTable.FromDatabase to sValue
+        Send AssertSAreEqual "NewDatabase" sValue "Updates the From database"
+        Get Field_Current_Value of hoDD Field SncTable.FromOwner to sValue
+        Send AssertSAreEqual "dbo" sValue "Updates the From schema"
+
+        Set Field_Changed_Value of hoDD Field SncTable.ToServer to "OldToServer"
+        Set Field_Changed_Value of hoDD Field SncTable.ToDatabase to "OldToDatabase"
+        Set Field_Changed_Value of hoDD Field SncTable.ToDataTable to "OldToTable"
+        Move "NewToServer" to SQLConnection.sServer
+        Move "NewToDatabase" to SQLConnection.sDatabase
+
+        Move False to bFrom
+        Get UpdateSncTableRecordFromSQLConnectionStruct bFrom hoDD SQLConnection to bResult
+        Send Assert bResult "UpdateSncTableRecordFromSQLConnectionStruct returns success for the destination"
+        Get Field_Current_Value of hoDD Field SncTable.ToDataTable to sValue
+        Send AssertSAreEqual "" sValue "Changed destination server and database clear the To table"
+        Get Field_Current_Value of hoDD Field SncTable.ToServer to sValue
+        Send AssertSAreEqual "NewToServer" sValue "Updates the To server"
+        Get Field_Current_Value of hoDD Field SncTable.ToDatabase to sValue
+        Send AssertSAreEqual "NewToDatabase" sValue "Updates the To database"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_UpdateSncTableRecordPreservesTableWhenConnectionIsUnchanged
+        Boolean bFrom
+        Handle hoDD
+        tSQLConnection SQLConnection
+        Boolean bResult
+        String sValue
+
+        Get phoDD to hoDD
+
+        Set Field_Changed_Value of hoDD Field SncTable.FromServer to "SameServer"
+        Set Field_Changed_Value of hoDD Field SncTable.FromDatabase to "SameDatabase"
+        Set Field_Changed_Value of hoDD Field SncTable.FromDataTable to "KeepFromTable"
+        Move "SameServer" to SQLConnection.sServer
+        Move "SameDatabase" to SQLConnection.sDatabase
+        Move True to bFrom
+        Get UpdateSncTableRecordFromSQLConnectionStruct bFrom hoDD SQLConnection to bResult
+        Send Assert bResult "Unchanged From connection returns success"
+        Get Field_Current_Value of hoDD Field SncTable.FromDataTable to sValue
+        Send AssertSAreEqual "KeepFromTable" sValue "Unchanged From server and database preserve the From table"
+
+        Set Field_Changed_Value of hoDD Field SncTable.ToServer to "SameToServer"
+        Set Field_Changed_Value of hoDD Field SncTable.ToDatabase to "SameToDatabase"
+        Set Field_Changed_Value of hoDD Field SncTable.ToDataTable to "KeepToTable"
+        Move "SameToServer" to SQLConnection.sServer
+        Move "SameToDatabase" to SQLConnection.sDatabase
+        Move False to bFrom
+        Get UpdateSncTableRecordFromSQLConnectionStruct bFrom hoDD SQLConnection to bResult
+        Send Assert bResult "Unchanged To connection returns success"
+        Get Field_Current_Value of hoDD Field SncTable.ToDataTable to sValue
+        Send AssertSAreEqual "KeepToTable" sValue "Unchanged To server and database preserve the To table"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_IsNumeric
+        String sValue
+        Boolean bResult
+
+        Move "12345" to sValue
+        Get IsNumeric sValue to bResult
+        Send Assert bResult "Digits are numeric"
+
+        Move " 987 " to sValue
+        Get IsNumeric sValue to bResult
+        Send Assert bResult "Trimmed digits are numeric"
+
+        Move "" to sValue
+        Get IsNumeric sValue to bResult
+        Send Assert (bResult = False) "Empty string is not numeric"
+
+        Move "12A45" to sValue
+        Get IsNumeric sValue to bResult
+        Send Assert (bResult = False) "A letter makes the string non-numeric"
+
+        Move "-12" to sValue
+        Get IsNumeric sValue to bResult
+        Send Assert bResult "A negative number is numeric"
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_IsNumeric_Rejects_NonDigitOrSignCharacters
+        String sValue
+        Boolean bResult
+
+        Move "12.5" to sValue
+        Get IsNumeric sValue to bResult
+        Send Assert (bResult = False) "A decimal point makes the string non-numeric"
+
+        Move "+12" to sValue
+        Get IsNumeric sValue to bResult
+        Send Assert (bResult = False) "A plus sign makes the string non-numeric"
+
+        Move "1 2" to sValue
+        Get IsNumeric sValue to bResult
+        Send Assert (bResult = False) "An embedded space makes the string non-numeric"
+    End_Procedure
+
+End_Object

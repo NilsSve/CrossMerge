@@ -1,4 +1,4 @@
-//****************************************************************************
+﻿//****************************************************************************
 // $Module type: CLASS
 // $Module name: cDefaultsArray
 // $Author     : Nils G. Svedmyr
@@ -35,29 +35,50 @@ Class cDefaultsArray is a Array
         End
         Get_Attribute DF_FILE_NUMBER_FIELDS of iFile to iFields
         For iCount From 1 to iFields
-            Get_Attribute DF_FIELD_TYPE       of iFile iCount to iType
+            Get_Attribute DF_FIELD_TYPE of iFile iCount to iType
             If (Length(sDefaults)) Begin
-                Get ExtractField sDefaults iCount               to sValue
+                Get ExtractField sDefaults iCount to sValue
             End
             If (iType <> DF_OVERLAP) Begin
-                Set Array_Value Item (Item_Count(Self))         to sValue
+                Set Array_Value Item (Item_Count(Self)) to sValue
             End
         Loop
     End_Procedure
 
     Function ExtractField String sDefaults Integer iField Returns String
-        Integer iStart iEnd iCount
-        String sRetval sStartChar sEndChar
-        For iCount From 1 to (iField - 1)
-            Move (Replace("|", sDefaults, "")) to sDefaults
+        Integer iPos iCount
+        String sRemaining sRetval sStartChar sEndChar
+
+        Move (Trim(sDefaults)) to sDefaults
+        If (Length(sDefaults) = 0) Begin
+            Function_Return "|"
+        End
+        If (iField <= 0) Begin
+            Move 1 to iField
+        End
+
+        Move sDefaults to sRemaining
+        For iCount From 1 to iField
+            Move (Pos("|", sRemaining)) to iPos
+            If iPos Begin
+                Move (Left(sRemaining, (iPos - 1))) to sRetval
+                Move (Right(sRemaining, (Length(sRemaining) - iPos))) to sRemaining
+            End
+            Else Begin
+                Move sRemaining to sRetval
+                Move "" to sRemaining
+                If (iCount < iField) Begin
+                    Function_Return "|"
+                End
+            End
         Loop
-        Move (Pos("|", sDefaults))                     to iStart
-        Move (Replace("|", sDefaults, ""))             to sDefaults
-        Move (Pos("|", sDefaults))                     to iEnd
-        Move (Mid(sDefaults, (iEnd - iStart), iStart)) to sRetval
+
+        If (Length(sRetval) = 0) Begin
+            Function_Return "|"
+        End
         Move (Left(sRetval, 1))                        to sStartChar
         Move (Right(sRetval, 1))                       to sEndChar
-        If ((sStartChar = "'" or sStartChar = '"') and (sEndChar = "'" or sEndChar = '"')) Begin
+        If ((sStartChar = "'" and sEndChar = "'") or (sStartChar = '"' and sEndChar = '"')) Begin
             Move (Left(sRetval, (Length(sRetval) -1)))   to sRetval // Remove rightmost ' or "
             Move (Right(sRetval, (Length(sRetval) -1)))  to sRetval // Remvoe leftmost ' or "
         End

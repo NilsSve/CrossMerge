@@ -196,10 +196,6 @@ Define C_ODBC_DRV_VER    For 5.1
 Define C_MSSQLDRV_VER    For 5.1
 Define C_DB2_DRV_VER     For 5.1
 Define C_DFBTRDRV_VER    For 5.0
-// ToDo: These Mertech driver versions needs to be updated
-//Define C_ORA_DRV_VER     for 3.2
-//Define C_SQL_DRV_VER     for 7.3
-//Define C_MDS_DB2_VER     for 7.0
 
 Object oDrvArray is a Array
     Property Boolean pbODBC_DRV  False
@@ -252,11 +248,11 @@ Function AddFileToFileList Global String sPath String sDriver Returns Integer
     Get StripPath sPath                to sFileName
     Move sFileName                     to sDisplayName
     If (Length(sDisplayName) > 32) ;
-        Move (Pad(sDisplayName, 32))     to sDisplayName
+        Move (Pad(sDisplayName, 32))   to sDisplayName
     If (Length(sDisplayName) > 8) ;
-        Move (Pad(sDisplayName, 8))      to sLogicalName
+        Move (Pad(sDisplayName, 8))    to sLogicalName
     Else ;
-        Move sDisplayName                to sLogicalName
+        Move sDisplayName              to sLogicalName
 
     Set_Attribute DF_FILE_ROOT_NAME    of iFile to sFileName
     Set_Attribute DF_FILE_LOGICAL_NAME of iFile to sLogicalName
@@ -539,20 +535,20 @@ Function IsLoadCheckDriver Global String sDriver Boolean bBatch Returns String
 End_Function
 
 Function LoginExtract Global String sLogin String sKeyWord Returns String
-    Integer iStart iEnd
+    Integer iStart iEnd iValueStart
     String sRetval
     Move (Trim(sLogin)) to sLogin
-    Move (Pos(Uppercase(sKeyWord), Uppercase(sLogin))) to iStart
-    If Not iStart Begin
+    Move (Pos(Uppercase(sKeyWord) + "=", Uppercase(sLogin))) to iStart
+    If (not(iStart)) Begin
         Function_Return ""
     End
-    Move (Left(sLogin, (iStart -1)))    to sRetval
-    Move (Replace(sRetval, sLogin, '')) to sLogin
-    Move (Pos(";", sLogin))             to iEnd
-    If iEnd ;
-        Move (Mid(sLogin, (iEnd - Length(sKeyWord) -1) ,(Length(sKeyWord) +1))) to sRetval
-    Else ;
-        Move (Mid(sLogin, 255 ,(Length(sKeyWord) +1))) to sRetval // Assume enf of string
+    Move (iStart + Length(sKeyWord) + 1) to iValueStart
+    Move (Right(sLogin, (Length(sLogin) - iValueStart + 1))) to sRetval
+    Move (Pos(";", sRetval)) to iEnd
+    If iEnd Begin
+        Move (Left(sRetval, (iEnd - 1))) to sRetval
+    End
+    Move (Trim(sRetval)) to sRetval
     Function_Return sRetval
 End_Function
 
@@ -653,6 +649,8 @@ Function ExtractMode Global String sText Returns String
     Function_Return ""
 End_Function
 
+// ToDo: This should be replaced with the DFSourcReader-Library - rfFileSearch function!
+//       Thus DFSourcReader-Library needs to be added as a package.
 //*** Function: Find_file
 //*** Purpose : Find the given name in DFPATH. If it exists, return the full
 //***           name.
@@ -689,8 +687,9 @@ Function Find_File Global String sFileName Returns String
 
             If (Not(bFileExist)) Begin
                 If (Length(sPath)) Begin
-                    Move sPath to sDir
-                    Append sDir (SysConf(SYSCONF_DIR_SEPARATOR)) sFileName
+                    Move sPath to sDir 
+                    Get vFolderFormat sDir to sDir
+                    Append sDir sFileName
                     File_Exist sDir bFileExist
                     If bFileExist Begin
                         Move sDir to sFullName
@@ -962,7 +961,7 @@ End_Function
 Function RDSOpenAsFile Global Handle hoDD Boolean bFrom Boolean bBatch Returns Integer
     String sDriverID sPath sOrgPath sTable sServer sUser sPassword sOwner sConnect sDataBase
     Integer iFile iNTAuth iType iRetval iDSNType iFileOemToAnsi iClientVersion
-    Boolean bOpen bTrusted 
+    Boolean bOpen bTrusted bExists
     Handle hoDriver
     tSQLConnection SQLConnection
     
@@ -1043,9 +1042,12 @@ Function RDSOpenAsFile Global Handle hoDD Boolean bFrom Boolean bBatch Returns I
     Close iFile
     
     Case Begin
-        Case (sDriverID = DATAFLEX_ID)
-            Open (sPath + sTable) as iFile
-            Get_Attribute DF_FILE_OPENED of iFile to bOpen
+        Case (sDriverID = DATAFLEX_ID) 
+            File_Exist (sPath + sTable) bExists
+            If (bExists = True) Begin
+                Open (sPath + sTable) as iFile
+                Get_Attribute DF_FILE_OPENED of iFile to bOpen
+            End
             If (bOpen = False) Begin
                 If (bBatch = False) Begin
                     Send Info_Box ("Could not open DataFlex data table:" * sPath + sTable)

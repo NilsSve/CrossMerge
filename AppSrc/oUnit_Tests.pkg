@@ -1,4 +1,4 @@
-// oUnit_Tests.pkg - the root fixture for the unit tests of the CrossMerge workspace.
+﻿// oUnit_Tests.pkg - the root fixture for the unit tests of the CrossMerge workspace.
 //
 // This is the only file to edit when a test file is added: one Use line per subject. One file per package or
 // per function under test, named o<Subject>-Tests.pkg.
@@ -18,5 +18,19 @@ Object oWorkspace_Tests is a cTestFixture
     Use oIndexArrayFromString-Tests.pkg
     Use oSettingsLists-Tests.pkg
     Use oConvertCMDbTypeToDriverID-Tests.pkg
-
+    Use oSyncFuncs-Tests.pkg
+    Use oFieldsArray-Tests.pkg
+    Use oSncTable-Tests.pkg
+    Use oxxSoftwareKey-Tests.pkg
+    Use oTransformMainArray-Tests.pkg
+    Use oSncSchem-Tests.pkg
+    Use oSncSys-Tests.pkg
+    Use oDefaultsArray-Tests.pkg
+    Use oConstraintsArray-Tests.pkg
+    Use oCheckDSN-Tests.pkg
+    Use oSyncTableCheckboxGrid-Tests.pkg
+    Use oDynamicReadOnlyGrid-Tests.pkg
+    Use oCheckboxColumnGrid-Tests.pkg
+    Use oRDSTreeView-Tests.pkg
+    Use oSncSchemRow-Tests.pkg
 End_Object

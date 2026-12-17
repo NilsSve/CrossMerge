@@ -1,0 +1,217 @@
+Test coverage of CrossMerge - which methods to unit test first.
+Workspace: C:\Projects\DF20\CrossMerge\CrossMerge.sws
+
+No coverage file yet, so no method counts as tested: 80 methods worth a test. The SUMMARY is at the end.
+
+No coverage file (*.coverage.txt) was found in C:\Projects\DF20\CrossMerge\Programs\, so every method counts as not tested.
+To write one, when the workspace has a DFUnit test program:
+  1. In the test program, before Use DFUnit.pkg:  Define DFUNIT_ENABLE_COVERAGE for 1
+  2. Compile it, and run it from the Programs folder:  UnitTests64.exe -c --coverage UnitTests.coverage.txt
+  3. Click '1. Analyze' again.
+A method is matched by its name, so two classes with a method of the same name count as one. A method that only
+runs while the program starts is not counted as called. "Called from" counts the code lines in the workspace that
+name the method: an event the runtime sends has none. The SUMMARY is at the end.
+
+HARD TO TEST WITH DFUNIT - methods called by a test, of all, per file
+      0 of 7    AppSrc\Append.DG
+      0 of 14   AppSrc\AutoDeleteSelectIndexAndSegments.dg
+      0 of 9    AppSrc\ChecklistTest.dg
+      0 of 19   AppSrc\CMBuilder.src
+      0 of 234  AppSrc\CmBuilder.vw
+      0 of 33   AppSrc\CmBuilderCollections.vw
+      0 of 22   AppSrc\CmBuilderCollectionsORG.vw
+      0 of 214  AppSrc\CmBuilderNew.vw
+      0 of 244  AppSrc\CMBuilderTest.src
+      0 of 16   AppSrc\CMEngine.src
+      0 of 16   AppSrc\CmEngineSettings.dg
+      0 of 13   AppSrc\Connect.vw
+      0 of 7    AppSrc\ConnectViewLog.vw
+      0 of 3    AppSrc\DeletePassword.DG
+      0 of 6    AppSrc\DFSYesNoCancel.dg
+      0 of 5    AppSrc\LogDialog.dg
+      0 of 12   AppSrc\LogDialogNew.dg
+      0 of 3    AppSrc\Password.dg
+      0 of 13   AppSrc\PropertiesNew.dg
+      0 of 19   AppSrc\SelectIndexAndSegments.dg
+      0 of 30   AppSrc\SelectSourceAndTargetFields.dg
+      0 of 3    AppSrc\SncSchem.sl
+      0 of 4    AppSrc\SncTable.sl
+      0 of 4    AppSrc\Test.src
+      0 of 19   AppSrc\Test.vw
+      0 of 203  AppSrc\Test2.vw
+      0 of 7    AppSrc\ViewData.DG
+      0 of 11   AppSrc\ViewLogFile.vw
+  1190 methods in 28 files.
+
+THE 80 METHODS TO TEST FIRST - the most risk without a test
+  Risk: the more a method decides (If, Case, loops) - and the longer such a method is - times the places that call it.
+
+  1. AppSrc\SyncFuncs.pkg  Ln 965  Function RDSOpenAsFile Global Handle hoDD Boolean bFrom Boolean bBatch Returns Integer
+       221 lines, 38 decisions, called from 41 places.
+  2. AppSrc\cFieldsArray.pkg  Ln 27  Procedure DoFillArray Integer iFromFile  Integer iFromStartField Integer iFromStopField Integer iToFile Integer iToStartField Integer iSynchType String sSelFromFields   String  sSelToFields   Integer iSelFieldCount   [class cFieldsArray]
+       116 lines, 24 decisions, called from 9 places.
+  3. AppSrc\SyncFuncs.pkg  Ln 589  Function ExtractMode Global String sText Returns String
+       63 lines, 18 decisions, called from 8 places.
+  4. AppSrc\SyncFuncs.pkg  Ln 380  Function SubLoadDriver Global String sDriver Boolean bBatch Returns String
+       77 lines, 17 decisions, called from 4 places.
+  5. AppSrc\SyncFuncs.pkg  Ln 477  Function IsLoadCheckDriver Global String sDriver Boolean bBatch Returns String
+       40 lines, 9 decisions, called from 4 places.
+  6. AppSrc\SyncFuncs.pkg  Ln 559  Function FieldType Global Integer iType Returns String
+       19 lines, 6 decisions, called from 24 places.
+  7. AppSrc\cDefaultsArray.pkg  Ln 23  Procedure DoFillArray Integer iFile String sDefaults   [class cDefaultsArray]
+       21 lines, 5 decisions, called from 9 places.
+  8. AppSrc\SyncFuncs.pkg  Ln 151  Function UpdateSncTableRecordFromSQLConnectionStruct Global Boolean bFrom Handle hoDD tSQLConnection SQLConnection Returns Boolean
+       36 lines, 4 decisions, called from 6 places.
+  9. AppSrc\SyncFuncs.pkg  Ln 220  Function IsNumeric Global String sValue Returns Boolean
+       17 lines, 4 decisions, called from 8 places.
+ 10. AppSrc\SyncFuncs.pkg  Ln 661  Function Find_File Global String sFileName Returns String
+       51 lines, 11 decisions, called from 1 place.
+ 11. DDSrc\SncTable.dd  Ln 827  Function CheckNoOfFields String sSelFields Returns Integer   [class SncTable_DataDictionary]
+       18 lines, 4 decisions, called from 4 places.
+ 12. AppSrc\cFieldsArray.pkg  Ln 154  Function FieldMap Integer iFile String sFieldName Returns String   [class cFieldsArray]
+       19 lines, 3 decisions, called from 5 places.
+ 13. AppSrc\SyncFuncs.pkg  Ln 300  Function ConvertDbTypeToDriver Global Integer iDbType Returns String
+       19 lines, 5 decisions, called from 3 places.
+ 14. AppSrc\SyncFuncs.pkg  Ln 800  Function StripExt Global String sFilePath Returns String
+       19 lines, 3 decisions, called from 18 places.
+ 15. AppSrc\cConstraintsArray.pkg  Ln 22  Procedure DoFillArray String sValue Integer iItems   [class cConstraintsArray]
+       18 lines, 3 decisions, called from 9 places.
+ 16. AppSrc\cSynchFlagsArray.pkg  Ln 24  Procedure DoFillArray String sValue Integer iItems   [class cSynchFlagsArray]
+       16 lines, 3 decisions, called from 9 places.
+ 17. DDSrc\SncTable.dd  Ln 476  Procedure New_Current_Record Integer iOld Integer iNew   [class SncTable_DataDictionary]
+       16 lines, 3 decisions, called from 9 places.
+ 18. DDSrc\SncTable.dd  Ln 781  Procedure Request_Delete   [class SncTable_DataDictionary]
+       15 lines, 3 decisions, called from 28 places.
+ 19. DDSrc\SncSys.dd  Ln 147  Procedure New_Current_Record Integer iOld Integer iNew   [class SncSys_DataDictionary]
+       12 lines, 3 decisions, called from 9 places.
+ 20. AppSrc\SyncFuncs.pkg  Ln 1300  Procedure DoCreateIntFile Global String sDriver String sServer String sTable String sOwner Integer iRecordIdentity
+       34 lines, 5 decisions, called from 2 places.
+ 21. AppSrc\cTransformMainArray.pkg  Ln 28  Procedure DoFillArray Integer iItems Integer iSncTable_Recid   [class cTransformMainArray]
+       20 lines, 2 decisions, called from 9 places.
+ 22. AppSrc\SyncFuncs.pkg  Ln 1241  Function CreateX$Files Global String sPath Returns Integer
+       52 lines, 7 decisions, called from 1 place.
+ 23. AppSrc\cDefaultsArray.pkg  Ln 48  Function ExtractField String sDefaults Integer iField Returns String   [class cDefaultsArray]
+       37 lines, 8 decisions, called from 1 place.
+ 24. AppSrc\cSynchronize.pkg  Ln 1483  Function CheckNoOfFields String sSelFields Returns Integer   [class cSynchronize]
+       15 lines, 3 decisions, called from 4 places.
+ 25. AppSrc\cTransformMainArray.pkg  Ln 75  Function IsFieldInArray Integer iFromField Integer iToField Returns Handle   [class cTransformMainArray]
+       26 lines, 5 decisions, called from 2 places.
+ 26. DDSrc\SncTable.dd  Ln 875  Function CheckHighestMatchField Integer iFromFile Integer iToFile Boolean bFrom Returns Integer   [class SncTable_DataDictionary]
+       21 lines, 5 decisions, called from 2 places.
+ 27. DDSrc\SncTable.dd  Ln 850  Function CheckHighestFieldNumber String sSelFields Returns Integer   [class SncTable_DataDictionary]
+       20 lines, 5 decisions, called from 2 places.
+ 28. AppSrc\cIndexArrayFromString.pkg  Ln 25  Procedure DoFillArray String sValue   [class cIndexArrayFromString]
+       16 lines, 2 decisions, called from 9 places.
+ 29. AppSrc\xxSoftwareKey.pkg  Ln 90  Function IsDate String sDate Returns Boolean
+       15 lines, 2 decisions, called from 5 places.
+ 30. AppSrc\cIndexArray.pkg  Ln 23  Procedure DoFillArray Integer iFile Integer iIndex   [class cIndexArray]
+       10 lines, 2 decisions, called from 9 places.
+ 31. AppSrc\SyncFuncs.pkg  Ln 765  Function StripFile Global String sFilePath Returns String
+       18 lines, 3 decisions, called from 3 places.
+ 32. AppSrc\SyncFuncs.pkg  Ln 845  Function FieldSpecs Global Integer iFile Integer iField Returns String
+       21 lines, 1 decision, called from 14 places.
+ 33. AppSrc\SyncFuncs.pkg  Ln 733  Function StripPath Global String sFilePath Returns String
+       16 lines, 2 decisions, called from 4 places.
+ 34. AppSrc\SyncFuncs.pkg  Ln 878  Function DDObjectId Global Handle hoDD Integer iFile String sField Returns Handle
+       9 lines, 2 decisions, called from 14 places.
+ 35. DDSrc\SncLog.dd  Ln 23  Procedure Request_Delete   [class Snclog_DataDictionary]
+       9 lines, 2 decisions, called from 28 places.
+ 36. DDSrc\SncSchem.dd  Ln 83  Procedure Request_Delete   [class SncSchem_DataDictionary]
+       9 lines, 2 decisions, called from 28 places.
+ 37. AppSrc\SyncFuncs.pkg  Ln 327  Function IsCurrentDriverVersion Global String sDriverID Returns String
+       30 lines, 4 decisions, called from 1 place.
+ 38. DDSrc\SncSys.dd  Ln 176  Function Validate_Save Returns Integer   [class SncSys_DataDictionary]
+       16 lines, 3 decisions, called from 2 places.
+ 39. DDSrc\SncSchem.dd  Ln 56  Function Request_Validate Returns Boolean   [class SncSchem_DataDictionary]
+       11 lines, 1 decision, called from 5 places.
+ 40. AppSrc\SyncFuncs.pkg  Ln 834  Function UpperFirstChar Global String sValue Returns String
+       6 lines, 1 decision, called from 32 places.
+ 41. AppSrc\SyncFuncs.pkg  Ln 70  Function ConvertCMDbTypeToDriverID Global Integer iCMDbType Returns String
+       27 lines, 7 decisions, no call found in the selected files.
+ 42. DDSrc\SncTable.dd  Ln 811  Function Validate_Save Returns Integer   [class SncTable_DataDictionary]
+       8 lines, 2 decisions, called from 2 places.
+ 43. AppSrc\cConstraintsArray.pkg  Ln 44  Function BuildConstraints Integer iFile Returns Integer   [class cConstraintsArray]
+       19 lines, 2 decisions, called from 1 place.
+ 44. AppSrc\cTransformMainArray.pkg  Ln 52  Procedure DoFillNewTransformArray Handle ho Integer iItems   [class cTransformMainArray]
+       15 lines, 2 decisions, called from 1 place.
+ 45. AppSrc\CheckDSN.pkg  Ln 35  Function LoadDSNArray String sDSN Returns Integer   [class cDSNArray]
+       14 lines, 2 decisions, called from 1 place.
+ 46. AppSrc\cSyncTableCheckboxGrid.pkg  Ln 226  Function NumberSelectedItems Returns Integer   [class cSyncTableCheckboxGrid]
+       12 lines, 2 decisions, called from 1 place.
+ 47. AppSrc\cDynamicReadOnlyGrid.pkg  Ln 312  Procedure FirstSet   [class cDynamicReadOnlyGrid]
+       11 lines, 1 decision, called from 2 places.
+ 48. DDSrc\SncTable.dd  Ln 652  Procedure UpdateSnchSchemRowHideStatus   [class SncTable_DataDictionary]
+       10 lines, 2 decisions, called from 1 place.
+ 49. AppSrc\cTransformMainArray.pkg  Ln 107  Procedure DoDestroyChildArrays   [class cTransformMainArray]
+       9 lines, 2 decisions, called from 1 place.
+ 50. AppSrc\cSyncTableCheckboxGrid.pkg  Ln 199  Function SelectedDeletes Returns String   [class cSyncTableCheckboxGrid]
+       21 lines, 3 decisions, no call found in the selected files.
+ 51. DDSrc\SncTable.dd  Ln 445  Procedure Field_Defaults   [class SncTable_DataDictionary]
+       27 lines, 0 decisions, called from 7 places.
+ 52. AppSrc\SyncFuncs.pkg  Ln 541  Function LoginExtract Global String sLogin String sKeyWord Returns String
+       15 lines, 2 decisions, no call found in the selected files.
+ 53. AppSrc\xxSoftwareKey.pkg  Ln 114  Function ExtractVal Global String sString String sSep Integer iField Returns String
+       14 lines, 2 decisions, no call found in the selected files.
+ 54. DDSrc\SncSys.dd  Ln 126  Procedure Field_Defaults   [class SncSys_DataDictionary]
+       12 lines, 0 decisions, called from 7 places.
+ 55. AppSrc\SyncFuncs.pkg  Ln 581  Function ExtractValue Global String sText String sDelimit Returns String
+       4 lines, 0 decisions, called from 28 places.
+ 56. DDSrc\cSncSchemRow.dd  Ln 32  Procedure Field_Defaults   [class SncSchemRow_DataDictionary]
+       4 lines, 0 decisions, called from 7 places.
+ 57. AppSrc\SyncFuncs.pkg  Ln 278  Function IsHighFileListNumber Global Returns Integer
+       9 lines, 2 decisions, no call found in the selected files.
+ 58. AppSrc\xxSoftwareKey.pkg  Ln 60  Function CMEncryptPassword Global String sPassword Returns String
+       8 lines, 0 decisions, called from 3 places.
+ 59. AppSrc\xxSoftwareKey.pkg  Ln 73  Function CMDecryptPassword Global String sPassword Returns String
+       8 lines, 0 decisions, called from 3 places.
+ 60. AppSrc\cCheckboxColumnGrid.pkg  Ln 147  Procedure DoAddCheckboxItem   [class cCheckboxColumnGrid]
+       4 lines, 0 decisions, called from 3 places.
+ 61. DDSrc\SncTable.dd  Ln 665  Procedure Creating   [class SncTable_DataDictionary]
+       8 lines, 0 decisions, called from 2 places.
+ 62. AppSrc\cParentFieldsTreeview.pkg  Ln 195  Procedure DoAddBackItem String sLabel Integer iData   [class cParentFieldsTreeview]
+       7 lines, 1 decision, no call found in the selected files.
+ 63. AppSrc\cSynchronize.pkg  Ln 542  Procedure DoUpdateSentinelPercentage Integer iFromRecords Integer iFromRecord   [class cSynchronize]
+       5 lines, 0 decisions, called from 2 places.
+ 64. AppSrc\cCheckboxColumnGrid.pkg  Ln 167  Procedure DoAddTextItem String sValue   [class cCheckboxColumnGrid]
+       4 lines, 0 decisions, called from 2 places.
+ 65. AppSrc\cDynamicReadOnlyGrid.pkg  Ln 306  Procedure NextSet   [class cDynamicReadOnlyGrid]
+       3 lines, 0 decisions, called from 2 places.
+ 66. AppSrc\cRDSTreeView.pkg  Ln 51  Procedure Set pbHidden Boolean bMode   [class cRDSTreeView]
+       3 lines, 0 decisions, called from 2 places.
+ 67. AppSrc\cSyncTableCheckboxGrid.pkg  Ln 329  Procedure Set pbHidden Boolean bMode   [class cSyncTableCheckboxGrid]
+       3 lines, 0 decisions, called from 2 places.
+ 68. DDSrc\SncTHea.dd  Ln 27  Procedure Creating   [class Sncthea_DataDictionary]
+       3 lines, 0 decisions, called from 2 places.
+ 69. AppSrc\cCJSyncTableCheckBoxGrid.pkg  Ln 457  Function IsSelected Integer iRow Returns Boolean   [class cCJSyncTableCheckBoxGrid]
+       9 lines, 0 decisions, called from 1 place.
+ 70. AppSrc\cDbWizardWinXPStyle.pkg  Ln 688  Procedure RegisterPage   [class cDbWizardPage]
+       4 lines, 0 decisions, called from 1 place.
+ 71. AppSrc\cDynamicReadOnlyGrid.pkg  Ln 326  Procedure Home   [class cDynamicReadOnlyGrid]
+       4 lines, 0 decisions, called from 1 place.
+ 72. AppSrc\cCJSyncTableCheckBoxGrid.pkg  Ln 622  Procedure OnComMouseUp Short llButton Short llShift Integer llx Integer lly   [class cCJSyncTableCheckBoxGrid]
+       3 lines, 0 decisions, called from 1 place.
+ 73. AppSrc\cDbWizardWinXPStyle.pkg  Ln 323  Function NumberOfPages Returns Integer   [class cDbWizard]
+       3 lines, 0 decisions, called from 1 place.
+ 74. AppSrc\cDynamicReadOnlyGrid.pkg  Ln 170  Function CreateColumns Returns Integer   [class cDynamicReadOnlyGrid]
+       3 lines, 0 decisions, called from 1 place.
+ 75. AppSrc\CheckDSN.pkg  Ln 119  Function CheckDSNName Global String sDefaultDSN Handle hoDD Returns Boolean
+       3 lines, 0 decisions, called from 1 place.
+ 76. AppSrc\xxSoftwareKey.pkg  Ln 46  Function TodaysDateMilitary Global Returns String
+       9 lines, 0 decisions, no call found in the selected files.
+ 77. AppSrc\Startup.pkg  Ln 66  Procedure DoReLocateSplashScreen
+       7 lines, 0 decisions, no call found in the selected files.
+ 78. AppSrc\SyncFuncs.pkg  Ln 824  Function DataflexNameOnly Global String sFullPath Returns String
+       5 lines, 0 decisions, no call found in the selected files.
+ 79. AppSrc\SyncFuncs.pkg  Ln 291  Function DFMajorRev Global Returns String
+       4 lines, 0 decisions, no call found in the selected files.
+ 80. AppSrc\cDbComboformServer.pkg  Ln 573  Function ServerName Integer iCount Returns String   [class cDbComboformServer]
+       3 lines, 0 decisions, no call found in the selected files.
+
+SUMMARY
+  The logic code is 0% tested: a test calls 0 of the 80 methods worth a test.
+  Start with the 80 methods just above.
+  Worth a test, not called by a test: 80
+  Hard to test with DFUnit (views, dialogs, programs): 1190, 0 called by a test
+  Not worth a test on their own (no decision, at most two lines): 184
+  Source files read: 105, test files among them skipped: 19
+  Generated files skipped (the Studio's COM proxy classes, DUF's database updates - nothing to unit test): 2

@@ -1,0 +1,28 @@
+// The methods an Add more tests round of DFUnitTestBuilder added tests for, one a line - or that rounds added
+// none for, said after the name. The next round gets the next ones on the Need more tests list. Take a line
+// out to give that method another round, add one to leave a method out of the rounds; delete the file to
+// give them all one.
+rdsopenasfile
+dofillarray
+find_file
+extractfield
+createx$files
+isfieldinarray
+updatesnctablerecordfromsqlconnectionstruct
+extractmode    // no test added in 2 rounds of Add more tests
+subloaddriver    // no test added in 2 rounds of Add more tests
+isloadcheckdriver    // no test added in 2 rounds of Add more tests
+fieldtype    // no test added in 2 rounds of Add more tests
+convertdbtypetodriver    // no test added in 2 rounds of Add more tests
+checkhighestfieldnumber
+isnumeric
+checknooffields
+iscurrentdriverversion
+fieldmap
+checkhighestmatchfield    // no test added in 2 rounds of Add more tests
+convertcmdbtypetodriverid    // no test added in 2 rounds of Add more tests
+new_current_record
+validate_save
+docreateintfile    // no test added in 2 rounds of Add more tests
+stripext    // no test added in 2 rounds of Add more tests
+request_delete    // no test added in 2 rounds of Add more tests

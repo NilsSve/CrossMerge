@@ -1,0 +1,38 @@
+﻿// Unit test stubs for AppSrc\cCheckboxColumnGrid.pkg, written by DFUnitTestBuilder 2026-12-16.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+Use cCheckboxColumnGrid.pkg
+
+Object oCheckboxColumnGrid_Tests is a cTestFixture
+
+    { Published = True }
+    Procedure Test_DoAddCheckboxItem
+        Handle hoSubject
+        Integer iCount
+
+        Get Create (RefClass(cCheckboxColumnGrid)) to hoSubject
+        Send DoAddCheckboxItem of hoSubject
+        Get Item_Count of hoSubject to iCount
+        Send AssertIAreEqual 1 iCount "DoAddCheckboxItem adds one grid item."
+        Send Assert (Checkbox_Item_State(hoSubject, 0) = True) "The added item is checked."
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_DoAddTextItem
+        Handle hoSubject
+        String sValue
+        Integer iCount
+
+        Get Create (RefClass(cCheckboxColumnGrid)) to hoSubject
+        Move "Read Only Text" to sValue
+        Send DoAddTextItem of hoSubject sValue
+        Get Item_Count of hoSubject to iCount
+        Send AssertIAreEqual 1 iCount "DoAddTextItem adds one grid item"
+        Send AssertSAreEqual sValue (Value(hoSubject, 0)) "DoAddTextItem stores the supplied text"
+        Send Assert (Entry_State(hoSubject, 0) = False) "DoAddTextItem makes the item read-only"
+        Send Destroy of hoSubject
+    End_Procedure
+
+End_Object

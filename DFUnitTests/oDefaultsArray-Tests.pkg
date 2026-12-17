@@ -1,0 +1,57 @@
+﻿// Unit test stubs for AppSrc\cDefaultsArray.pkg, written by DFUnitTestBuilder 2026-12-15.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+Use cDefaultsArray.pkg
+
+Object oDefaultsArray_Tests is a cTestFixture
+
+    { Published = True }
+    Procedure Test_ExtractField
+        Handle hoSubject
+        String sResult
+
+        Get Create (RefClass(cDefaultsArray)) to hoSubject
+        Get ExtractField of hoSubject "" 1 to sResult
+        Send AssertSAreEqual "|" sResult "ExtractField returns the sentinel for an empty default"
+
+        Get ExtractField of hoSubject "Alpha|Beta|Gamma" 0 to sResult
+        Send AssertSAreEqual "Alpha" sResult "ExtractField removes quote characters from the first field"
+
+        Get ExtractField of hoSubject "'Alpha'|'Beta'|'Gamma'" 1 to sResult
+        Send AssertSAreEqual "Alpha" sResult "ExtractField removes quote characters from the first field"
+
+        Get ExtractField of hoSubject "'Alpha'|'Beta'|'Gamma'" 2 to sResult
+        Send AssertSAreEqual "Beta" sResult "ExtractField selects and unquotes the second field"
+
+        Get ExtractField of hoSubject "Plain|Two|Three" 3 to sResult
+        Send AssertSAreEqual "Three" sResult "ExtractField accepts unquoted fields"
+
+        Get ExtractField of hoSubject "'Alpha'|'Beta'" 99 to sResult
+        Send AssertSAreEqual "|" sResult "ExtractField returns the sentinel beyond the last field"
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ExtractField_Double_Quoted_Field
+        Handle hoSubject
+        String sResult
+
+        Get Create (RefClass(cDefaultsArray)) to hoSubject
+        Get ExtractField of hoSubject '"Alpha"|"Beta"' 2 to sResult
+        Send AssertSAreEqual "Beta" sResult "ExtractField removes double quote characters"
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ExtractField_Empty_Middle_Field
+        Handle hoSubject
+        String sResult
+
+        Get Create (RefClass(cDefaultsArray)) to hoSubject
+        Get ExtractField of hoSubject "Alpha||Gamma" 2 to sResult
+        Send AssertSAreEqual "|" sResult "ExtractField returns the sentinel for an empty field"
+        Send Destroy of hoSubject
+    End_Procedure
+
+End_Object

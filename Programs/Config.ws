@@ -1,6 +1,6 @@
 [Workspace]
 Home=..\
-AppSrcPath=AppSrc
+AppSrcPath=AppSrc;DFUnitTests;DFUnitTests\Stubs
 AppHTMLPath=AppHtml
 BitmapPath=Bitmaps
 IdeSrcPath=IdeSrc
@@ -10,3 +10,4 @@ HelpPath=Help
 ProgramPath=Programs
 FileList=Data\Filelist.cfg
 Description=CMOS CrossMerge
+ConnectionIni=Data\DfConnId.ini

@@ -1,0 +1,99 @@
+﻿// Unit test stubs for AppSrc\cTransformMainArray.pkg, written by DFUnitTestBuilder 2026-12-15.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+Use cTransformMainArray.pkg
+
+Object oTransformMainArray_Tests is a cTestFixture
+
+    { Published = True }
+    Procedure Test_IsFieldInArray
+        Handle hoSubject
+        Handle hoChild
+        Integer iFromField
+        Integer iToField
+        Handle hoResult
+
+        Get Create (RefClass(cTransformMainArray)) to hoSubject
+        Get IsFieldInArray of hoSubject 1 2 to hoResult
+        Send AssertIAreEqual 0 hoResult "Empty transform array has no matching field pair"
+
+        Get Create (RefClass(Array)) to hoChild
+        Set Array_Value of hoChild Item 0 to "1 2 0 Old|New"
+        Set Array_Value of hoSubject Item 0 to hoChild
+
+        Move 1 to iFromField
+        Move 2 to iToField
+        Get IsFieldInArray of hoSubject iFromField iToField to hoResult
+        Send AssertIAreEqual hoChild hoResult "Matching source and destination fields return the child array"
+
+        Move 2 to iFromField
+        Move 1 to iToField
+        Get IsFieldInArray of hoSubject iFromField iToField to hoResult
+        Send AssertIAreEqual 0 hoResult "A reversed field pair does not match"
+
+        Send Destroy of hoChild
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_IsFieldInArray_Ignores_Null_Child
+        Handle hoSubject
+        Handle hoResult
+
+        Get Create (RefClass(cTransformMainArray)) to hoSubject
+        Set Array_Value of hoSubject Item 0 to 0
+        Get IsFieldInArray of hoSubject 1 2 to hoResult
+        Send AssertIAreEqual 0 hoResult "A null child array has no matching field pair"
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_IsFieldInArray_Ignores_Empty_Child
+        Handle hoSubject
+        Handle hoChild
+        Handle hoResult
+
+        Get Create (RefClass(cTransformMainArray)) to hoSubject
+        Get Create (RefClass(Array)) to hoChild
+        Set Array_Value of hoSubject Item 0 to hoChild
+        Get IsFieldInArray of hoSubject 1 2 to hoResult
+        Send AssertIAreEqual 0 hoResult "An empty child array has no matching field pair"
+        Send Destroy of hoChild
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_DoFillNewTransformArray
+        Handle hoSubject
+        Handle ho
+        Integer iItems
+        Get Create (RefClass(cTransformMainArray)) to hoSubject
+        Get Create (RefClass(Array)) to ho
+        Move 0 to iItems
+        Send DoFillNewTransformArray of hoSubject ho iItems
+        Send AssertIAreEqual 0 (Item_Count(ho)) "Zero items leaves the destination array empty"
+        Send Destroy of ho
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_DoDestroyChildArrays
+        Handle hoSubject
+        Handle hoChild
+        Integer iItems
+
+        Get Create (RefClass(cTransformMainArray)) to hoSubject
+        Send DoDestroyChildArrays of hoSubject
+        Get Item_Count of hoSubject to iItems
+        Send AssertIAreEqual 0 iItems "DoDestroyChildArrays leaves an empty transform array empty"
+
+        Get Create (RefClass(Array)) to hoChild
+        Set Array_Value of hoSubject Item 0 to hoChild
+        Send DoDestroyChildArrays of hoSubject
+        Get Item_Count of hoSubject to iItems
+        Send AssertIAreEqual 1 iItems "DoDestroyChildArrays preserves the main array contents"
+        Send Destroy of hoSubject
+    End_Procedure
+
+End_Object

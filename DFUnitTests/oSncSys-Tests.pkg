@@ -1,0 +1,93 @@
+﻿// Unit test stubs for DDSrc\SncSys.dd, written by DFUnitTestBuilder 2026-12-15.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+Use SncSys.dd
+
+Object oSncSys_Tests is a cTestFixture
+
+    { Published = True }
+    Procedure Test_Validate_Save
+        Handle hoSubject
+        Integer iResult
+        String sOld
+
+        // Validate_Save reads the record buffer: only Request_Save moves a Field_Changed_Value into it, so the
+        // name goes into the buffer itself - and back before the asserts
+        Get Create (RefClass(SncSys_DataDictionary)) to hoSubject
+        Send Clear of hoSubject
+        Move SncSys.DSN_Names to sOld
+        Move '"ValidDSN"' to SncSys.DSN_Names
+        Get Validate_Save of hoSubject to iResult
+        Move sOld to SncSys.DSN_Names
+        Send AssertIAreEqual 0 iResult "A quoted DSN name validates."
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_Validate_Save_Empty_DSN
+        Handle hoSubject
+        Integer iResult
+        String sOld
+
+        Get Create (RefClass(SncSys_DataDictionary)) to hoSubject
+        Send Clear of hoSubject
+        Move SncSys.DSN_Names to sOld
+        Move "" to SncSys.DSN_Names
+        Get Validate_Save of hoSubject to iResult
+        Move sOld to SncSys.DSN_Names
+        Send AssertIAreEqual 0 iResult "An empty DSN name is accepted."
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_Validate_Save_Unquoted_DSN
+        Handle hoSubject
+        Integer iResult
+        String sOld
+
+        // the rejection is a UserError: DFERR_OPERATOR, expected
+        Get Create (RefClass(SncSys_DataDictionary)) to hoSubject
+        Send Clear of hoSubject
+        Move SncSys.DSN_Names to sOld
+        Move "ValidDSN" to SncSys.DSN_Names
+        Send ExpectError DfErr_Operator
+        Get Validate_Save of hoSubject to iResult
+        Send UnExpectError DfErr_Operator
+        Move sOld to SncSys.DSN_Names
+        Send AssertIAreEqual 1 iResult "An unquoted DSN name is rejected."
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_New_Current_Record_Empty_Password
+        Handle hoSubject
+        Integer iOld
+        Integer iNew
+        String sPassword
+
+        Get Create (RefClass(SncSys_DataDictionary)) to hoSubject
+        Send Clear of hoSubject
+        Send New_Current_Record of hoSubject iOld iNew
+        Get Field_Current_Value of hoSubject Field SncSys.Pv to sPassword
+        Send AssertSAreEqual "" sPassword "New_Current_Record leaves an empty password empty."
+        Send Destroy of hoSubject
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_Field_Defaults
+        Handle hoSubject
+        Integer iValue
+
+        Get Create (RefClass(SncSys_DataDictionary)) to hoSubject
+        Send Field_Defaults of hoSubject
+        Get Field_Current_Value of hoSubject Field SncSys.Delete_Records to iValue
+        Send AssertIAreEqual 1 iValue "SncSys default Delete_Records is 1."
+        Get Field_Current_Value of hoSubject Field SncSys.UseTooltip to iValue
+        Send AssertIAreEqual 1 iValue "SncSys default UseTooltip is 1."
+        Get Field_Current_Value of hoSubject Field SncSys.UseLogin to iValue
+        Send AssertIAreEqual 0 iValue "SncSys default UseLogin is 0."
+        Send Destroy of hoSubject
+    End_Procedure
+
+End_Object

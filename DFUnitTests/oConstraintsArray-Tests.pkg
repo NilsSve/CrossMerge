@@ -1,0 +1,31 @@
+﻿// Unit test stubs for AppSrc\cConstraintsArray.pkg, written by DFUnitTestBuilder 2026-12-16.
+// The methods in that file that no test calls, riskiest first. Fill in each TODO, and delete a stub that is
+// not worth a test. Once filled in, '4. Run tests' moves it to DFUnitTests - into the test file of its name there.
+// The expected values are placeholders (0, "", True, or Send Assert False): until each is filled in, a stub passes or fails by chance.
+Use cConstraintsArray.pkg
+Use SncTable.dd
+
+Object oConstraintsArray_Tests is a cTestFixture
+
+    { Published = True }
+    Procedure Test_BuildConstraints
+        Handle hoSubject
+        Integer iFile
+        Integer iResult
+
+        Get Create (RefClass(cConstraintsArray)) to hoSubject
+        Move SncTable.File_Number to iFile
+
+        Get BuildConstraints of hoSubject iFile to iResult
+        Send AssertIAreEqual 0 iResult "An empty constraint array creates no constraint set"
+
+        Send DoFillArray of hoSubject "1 EQ 10|" 1
+        Get BuildConstraints of hoSubject iFile to iResult
+        Send Assert (iResult <> 0) "A populated constraint array creates a constraint set"
+        If (iResult <> 0) Begin
+            Constraint_Set iResult Delete
+        End
+        Send Destroy of hoSubject
+    End_Procedure
+
+End_Object
