@@ -416,6 +416,7 @@ Object oMain is a Panel
 End_Object
 
 //Send Activate_oConnectViewLog     of (Client_Id(phoMainPanel(ghoApplication)))
+Send SetupSQLConnectionIniFile // The connection ini file in use: it keeps the connections' Encrypt and TrustServerCertificate settings.
 Send Activate_oRdcViewCollections of (Client_Id(phoMainPanel(ghoApplication)))
 
 // A command-line run used to write the collection into SncSys.Default_Scheme and set SncSys.AutoStart to 1,

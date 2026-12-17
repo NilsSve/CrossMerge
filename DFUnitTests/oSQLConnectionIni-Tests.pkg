@@ -1,0 +1,271 @@
+﻿// Unit tests for the connection ini file code of SyncFuncs.pkg: which file the workspace uses - DUF's
+// Programs\SQLConnections.ini or DataFlex's DfConnId.ini (ConnectionIniToUse) - and the Encrypt and
+// TrustServerCertificate settings read from there and put into a connection string (ConnectionIniEntry,
+// SetConnectionStringKey, SQLSecurityOptions).
+Use SyncFuncs.pkg
+Use SncTable.dd
+
+Object oSQLConnectionIni_Tests is a cTestFixture
+    Property String psScratchDir ""
+
+    Procedure Setup
+        String sTempDir
+        Integer iRetval
+
+        Get vGetTempPath to sTempDir
+        Get vFolderFormat sTempDir to sTempDir
+        Move (sTempDir + "CrossMerge_SQLConnectionIni_Tests\") to sTempDir
+        Set psScratchDir to sTempDir
+        If (vFolderExists(sTempDir) = 0) Begin
+            Get vCreateDirectory sTempDir to iRetval
+        End
+        If (vFolderExists(sTempDir + "Programs") = 0) Begin
+            Get vCreateDirectory (sTempDir + "Programs") to iRetval
+        End
+        If (vFolderExists(sTempDir + "Data") = 0) Begin
+            Get vCreateDirectory (sTempDir + "Data") to iRetval
+        End
+    End_Procedure
+
+    Procedure TearDown
+        String sTempDir
+        Integer iRetval
+
+        Get psScratchDir to sTempDir
+        If (sTempDir <> "") Begin
+            Get vDeleteFile (sTempDir + "Programs\SQLConnections.ini") to iRetval
+            Get vDeleteFile (sTempDir + "Data\DfConnId.ini") to iRetval
+            Get vRemoveDirectory (sTempDir + "Programs") to iRetval
+            Get vRemoveDirectory (sTempDir + "Data") to iRetval
+            Get vRemoveDirectory sTempDir to iRetval
+        End
+    End_Procedure
+
+    Procedure WriteIniFile String sFile
+        Integer iChannel
+
+        Get Seq_New_Channel to iChannel
+        Direct_Output channel iChannel sFile
+        Writeln channel iChannel "[connection1]"
+        Close_Output channel iChannel
+        Send Seq_Release_Channel iChannel
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ConnectionIniToUse_DfConnIdOnly
+        String sTempDir sResult
+
+        Get psScratchDir to sTempDir
+        Send WriteIniFile (sTempDir + "Data\DfConnId.ini")
+        Get ConnectionIniToUse (sTempDir + "Programs") (sTempDir + "Data\DfConnId.ini") to sResult
+        Send AssertSAreEqual (sTempDir + "Data\DfConnId.ini") sResult "No SQLConnections.ini: the DfConnId.ini is the file in use."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ConnectionIniToUse_SQLConnectionsIniWins
+        String sTempDir sResult
+
+        Get psScratchDir to sTempDir
+        Send WriteIniFile (sTempDir + "Data\DfConnId.ini")
+        Send WriteIniFile (sTempDir + "Programs\SQLConnections.ini")
+        Get ConnectionIniToUse (sTempDir + "Programs\") (sTempDir + "Data\DfConnId.ini") to sResult
+        Send AssertSAreEqual "" sResult "A Programs\SQLConnections.ini is DUF's own file: it stays the one in use."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_ConnectionIniToUse_NeitherFile
+        String sTempDir sResult
+
+        Get psScratchDir to sTempDir
+        Get ConnectionIniToUse (sTempDir + "Programs") (sTempDir + "Data\DfConnId.ini") to sResult
+        Send AssertSAreEqual "" sResult "No DfConnId.ini on disk: nothing to switch to."
+        Get ConnectionIniToUse (sTempDir + "Programs") "" to sResult
+        Send AssertSAreEqual "" sResult "No DataFlex connection ini named: nothing to switch to."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_SetConnectionStringKey
+        String sResult
+
+        Move (SetConnectionStringKey("SERVER=s;DATABASE=d;Encrypt=Optional;TrustServerCertificate=no", "TrustServerCertificate", "yes")) to sResult
+        Send AssertSAreEqual "SERVER=s;DATABASE=d;Encrypt=Optional;TrustServerCertificate=yes" sResult "A key that is there gets the new value, in its place."
+        Move (SetConnectionStringKey("SERVER=s;DATABASE=d;trustservercertificate=no", "TrustServerCertificate", "yes")) to sResult
+        Send AssertSAreEqual "SERVER=s;DATABASE=d;TrustServerCertificate=yes" sResult "The key is found in any case."
+        Move (SetConnectionStringKey("SERVER=s;DATABASE=d", "Encrypt", "Mandatory")) to sResult
+        Send AssertSAreEqual "SERVER=s;DATABASE=d;Encrypt=Mandatory" sResult "A key that is not there is added at the end."
+        Move (SetConnectionStringKey("SERVER=s;Encrypt=Optional;DATABASE=d", "Encrypt", "")) to sResult
+        Send AssertSAreEqual "SERVER=s;DATABASE=d" sResult "An empty value takes the key out."
+        Move (SetConnectionStringKey("", "Encrypt", "Optional")) to sResult
+        Send AssertSAreEqual "Encrypt=Optional" sResult "An empty string gets the key alone."
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_SQLSecurityOptions
+        tSQLConnection SQLConnection
+        String sResult
+
+        Move MSSQLDRV_ID to SQLConnection.sDriverID
+        Move 18          to SQLConnection.iClientVersion
+        Move eMandatory  to SQLConnection.eEncryptOption
+        Move True        to SQLConnection.bTrustedCertificate
+        Move (SQLSecurityOptions(SQLConnection)) to sResult
+        Send AssertSAreEqual "Encrypt=Mandatory;TrustServerCertificate=yes" sResult "Both settings, for a version 18 client."
+        Move False to SQLConnection.bTrustedCertificate
+        Move (SQLSecurityOptions(SQLConnection)) to sResult
+        Send AssertSAreEqual "Encrypt=Mandatory;TrustServerCertificate=no" sResult "The certificate is not trusted when the box is clear."
+        Move 17 to SQLConnection.iClientVersion
+        Move (SQLSecurityOptions(SQLConnection)) to sResult
+        Send AssertSAreEqual "" sResult "An older client has neither setting."
+        Move 18 to SQLConnection.iClientVersion
+        Move "DB2_DRV" to SQLConnection.sDriverID
+        Move (SQLSecurityOptions(SQLConnection)) to sResult
+        Send AssertSAreEqual "" sResult "Only MS SQL has them."
+    End_Procedure
+
+    // A connection's Encrypt and TrustServerCertificate settings, read from a DfConnId.ini connection string.
+    { Published = True }
+    Procedure Test_ConnectionIniEntry_DfConnId
+        String sTempDir
+        Integer iChannel
+        Handle hoOldHandler hoHandler
+        tSQLConnection IniConnection
+
+        Get psScratchDir to sTempDir
+        Get Seq_New_Channel to iChannel
+        Direct_Output channel iChannel (sTempDir + "Data\DfConnId.ini")
+        Writeln channel iChannel "[connection1]"
+        Writeln channel iChannel "id=OTHER"
+        Writeln channel iChannel "driver=MSSQLDRV"
+        Writeln channel iChannel "connection=SERVER=s1;DATABASE=d1"
+        Writeln channel iChannel "[connection2]"
+        Writeln channel iChannel "id=TESTCONN"
+        Writeln channel iChannel "driver=MSSQLDRV"
+        Writeln channel iChannel "connection=SERVER=s2;DATABASE=d2;Encrypt=Mandatory;TrustServerCertificate=yes"
+        Writeln channel iChannel "trusted_connection=yes"
+        Close_Output channel iChannel
+        Send Seq_Release_Channel iChannel
+
+        // A connection handler of its own (the test program has none); creating it makes it ghoSQLConnectionHandler.
+        Move ghoSQLConnectionHandler to hoOldHandler
+        Get Create (RefClass(cSQLConnectionHandler)) to hoHandler
+        Set pbDFConnid    of ghoSQLConnectionHandler to True
+        Set psIniFilePath of ghoSQLConnectionHandler to (sTempDir + "Data\")
+        Set psIniFileName of ghoSQLConnectionHandler to CS_SQLDFConnIdFileName
+
+        Get ConnectionIniEntry "testconn" to IniConnection
+        Send AssertFalse IniConnection.bError "The connection is found, its ID in any case."
+        Send Assert IniConnection.bTrustedCertificate "TrustServerCertificate=yes: it trusts the certificate."
+        Send AssertIAreEqual eMandatory IniConnection.eEncryptOption "Encrypt=Mandatory."
+        Get ConnectionIniEntry "OTHER" to IniConnection
+        Send AssertFalse IniConnection.bTrustedCertificate "No TrustServerCertificate in the string: not trusted."
+
+        Get ConnectionIniEntry "NOSUCH" to IniConnection
+        Send Assert IniConnection.bError "A connection that is not in the file is not found."
+
+        Send Destroy of hoHandler
+        Move hoOldHandler to ghoSQLConnectionHandler
+    End_Procedure
+
+End_Object
+
+// The Encrypt and "Trust server certificate" settings saved in SncTable (FromEncrypt/ToEncrypt hold the option + 1,
+// FromTrustCert/ToTrustCert) by UpdateSncTableRecordFromSQLConnectionStruct, and read back by FillSQLConnectionStruct.
+Object oSQLConnectionSecurity_Tests is a cTestFixture
+    Property Handle phoDD 0
+    Property Handle phoOldHandler 0
+    Property Handle phoHandler 0
+
+    Procedure Setup
+        Handle hoDD hoHandler
+
+        Get Create (RefClass(SncTable_DataDictionary)) to hoDD
+        Set phoDD to hoDD
+        Send Clear of hoDD
+        // FillSQLConnectionStruct asks a connection handler for the connection string: the test program has none
+        Set phoOldHandler to ghoSQLConnectionHandler
+        Get Create (RefClass(cSQLConnectionHandler)) to hoHandler
+        Set phoHandler to hoHandler
+    End_Procedure
+
+    Procedure TearDown
+        Handle hoDD
+
+        Get phoDD to hoDD
+        If (hoDD <> 0) Begin
+            Send Clear of hoDD
+            Send Destroy of hoDD
+            Set phoDD to 0
+        End
+        If (phoHandler(Self) <> 0) Begin
+            Send Destroy of (phoHandler(Self))
+            Set phoHandler to 0
+        End
+        Move (phoOldHandler(Self)) to ghoSQLConnectionHandler
+    End_Procedure
+
+    { Published = True }
+    Procedure Test_SecuritySettings_SavedAndReadBack
+        Handle hoDD
+        Integer iValue
+        Boolean bResult
+        tSQLConnection SQLConnection ReadBack
+
+        Get phoDD to hoDD
+        Move MSSQLDRV_ID to SQLConnection.sDriverID
+        Move "ConnOne"   to SQLConnection.sConnectionID
+        Move "Server1"   to SQLConnection.sServer
+        Move "Database1" to SQLConnection.sDatabase
+        Move 18          to SQLConnection.iClientVersion
+        Move eStrict     to SQLConnection.eEncryptOption
+        Move True        to SQLConnection.bTrustedCertificate
+
+        Get UpdateSncTableRecordFromSQLConnectionStruct True hoDD SQLConnection to bResult
+        Get Field_Current_Value of hoDD Field SncTable.FromEncrypt to iValue
+        Send AssertIAreEqual (eStrict + 1) iValue "FromEncrypt holds the option + 1."
+        Get Field_Current_Value of hoDD Field SncTable.FromTrustCert to iValue
+        Send AssertIAreEqual 1 iValue "FromTrustCert: the certificate is trusted."
+
+        Move eOptional to SQLConnection.eEncryptOption
+        Move False     to SQLConnection.bTrustedCertificate
+        Get UpdateSncTableRecordFromSQLConnectionStruct False hoDD SQLConnection to bResult
+        Get Field_Current_Value of hoDD Field SncTable.ToEncrypt to iValue
+        Send AssertIAreEqual (eOptional + 1) iValue "Optional is saved as 1, not as 'not set'."
+        Get Field_Current_Value of hoDD Field SncTable.ToTrustCert to iValue
+        Send AssertIAreEqual 0 iValue "ToTrustCert: not trusted."
+
+        Get FillSQLConnectionStruct True hoDD to ReadBack
+        Send AssertIAreEqual eStrict ReadBack.eEncryptOption "The From side reads back Strict."
+        Send Assert ReadBack.bTrustedCertificate "The From side reads back as trusting the certificate."
+        Get FillSQLConnectionStruct False hoDD to ReadBack
+        Send AssertIAreEqual eOptional ReadBack.eEncryptOption "The To side reads back Optional."
+        Send AssertFalse ReadBack.bTrustedCertificate "The To side reads back as not trusting it."
+    End_Procedure
+
+    // A client older than version 18, or another driver, has neither setting: 0 is saved, "not set".
+    { Published = True }
+    Procedure Test_SecuritySettings_NotSetForAnOlderClient
+        Handle hoDD
+        Integer iValue
+        Boolean bResult
+        tSQLConnection SQLConnection ReadBack
+
+        Get phoDD to hoDD
+        Move MSSQLDRV_ID to SQLConnection.sDriverID
+        Move "ConnTwo"   to SQLConnection.sConnectionID
+        Move 17          to SQLConnection.iClientVersion
+        Move eMandatory  to SQLConnection.eEncryptOption
+        Move True        to SQLConnection.bTrustedCertificate
+        Get UpdateSncTableRecordFromSQLConnectionStruct True hoDD SQLConnection to bResult
+        Get Field_Current_Value of hoDD Field SncTable.FromEncrypt to iValue
+        Send AssertIAreEqual 0 iValue "An older client: Encrypt not set."
+        Get Field_Current_Value of hoDD Field SncTable.FromTrustCert to iValue
+        Send AssertIAreEqual 0 iValue "An older client: TrustServerCertificate not set."
+
+        // a record with neither set, and its connection in no ini file: nothing trusted, and no client version - so
+        // RDSOpenAsFile does as it did before the columns
+        Get FillSQLConnectionStruct True hoDD to ReadBack
+        Send AssertFalse ReadBack.bTrustedCertificate "Not set: not trusted."
+        Send AssertIAreEqual 0 ReadBack.iClientVersion "Not set: no client version, so the old way applies."
+    End_Procedure
+
+End_Object

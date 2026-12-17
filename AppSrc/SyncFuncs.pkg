@@ -98,10 +98,160 @@ Function ConvertCMDbTypeToDriverID Global Integer iCMDbType Returns String
     Function_Return sDriverID
 End_Function
 
+// The connection ini file in use, when it is DataFlex's own: DUF looks for its SQLConnections.ini in the
+// Programs folder (sProgramsPath), and when there is none there, the DataFlex managed-connections file
+// (sDataFlexIni: DfConnId.ini, in the Data folder unless Config.ws's ConnectionIni names another) is the
+// one the workspace uses. Returns sDataFlexIni when that is the case and the file exists; else "".
+Function ConnectionIniToUse Global String sProgramsPath String sDataFlexIni Returns String
+    Boolean bExists
+
+    If (Trim(sDataFlexIni) = "") Begin
+        Function_Return ""
+    End
+    Get vFolderFormat sProgramsPath to sProgramsPath
+    Get vFilePathExists (sProgramsPath + CS_SQLIniFileName) to bExists
+    If (bExists = True) Begin
+        Function_Return ""
+    End
+    Get vFilePathExists sDataFlexIni to bExists
+    Function_Return (If(bExists, sDataFlexIni, ""))
+End_Function
+
+// The workspace's DataFlex connection ini file, for a program without a cConnection object (CMEngine): Config.ws's
+// ConnectionIni, else DfConnId.ini; a name that is not qualified is in the Home folder, else in the Data folder.
+// (A program with a cConnection object asks it: ConnectionIniFile.)
+Function WorkspaceConnectionIni Global Returns String
+    Handle hoWorkspace
+    String sIni sFolder
+    Boolean bExists
+
+    Get phoWorkspace of ghoApplication to hoWorkspace
+    Get psConnectionIni of hoWorkspace to sIni
+    Move (Trim(sIni)) to sIni
+    If (sIni = "") Begin
+        Move CS_SQLDFConnIdFileName to sIni
+    End
+    If (IsFilenameQualified(sIni)) Begin
+        Function_Return sIni
+    End
+    Get psHome of hoWorkspace to sFolder
+    Get vFolderFormat sFolder to sFolder
+    Get vFilePathExists (sFolder + sIni) to bExists
+    If (bExists = True) Begin
+        Function_Return (sFolder + sIni)
+    End
+    Get psDataPath of hoWorkspace to sFolder
+    Get PathAtIndex of hoWorkspace sFolder 1 to sFolder
+    Get vFolderFormat sFolder to sFolder
+    Function_Return (sFolder + sIni)
+End_Function
+
+// Points DUF's connection handler at the connection ini file in use: DUF's Programs\SQLConnections.ini, or
+// DataFlex's DfConnId.ini when that is the file in use (see ConnectionIniToUse). The handler took
+// Programs\SQLConnections.ini for granted, and its Connection Properties dialog said that file "doesn't exist yet
+// for this workspace and needs to be created". A SncTable record saved before it had columns for the Encrypt and
+// TrustServerCertificate settings takes them from this file (ConnectionIniEntry).
+Procedure SetupSQLConnectionIniFile Global
+    String sProgramsPath sDataFlexIni sConnectionIni sFolder sFileName
+    Integer iPos
+
+    If (ghoSQLConnectionHandler = 0) Begin
+        Procedure_Return
+    End
+    Get psIniFilePath of ghoSQLConnectionHandler to sProgramsPath
+    If (sProgramsPath = "") Begin
+        Get ApplicationPath of (phoSQLConnectionIniFile(ghoSQLConnectionHandler)) to sProgramsPath
+    End
+    If (ghoConnection <> 0) Begin
+        Get ConnectionIniFile of ghoConnection to sDataFlexIni
+    End
+    Else Begin
+        Get WorkspaceConnectionIni to sDataFlexIni
+    End
+    Get ConnectionIniToUse sProgramsPath sDataFlexIni to sConnectionIni
+    If (sConnectionIni = "") Begin
+        Set psIniFilePath of ghoSQLConnectionHandler to sProgramsPath
+        Procedure_Return
+    End
+
+    Move (RightPos("\", sConnectionIni)) to iPos
+    Move (Left(sConnectionIni, iPos)) to sFolder
+    Move (Right(sConnectionIni, Length(sConnectionIni) - iPos)) to sFileName
+    // DUF knows the file by this spelling - it compares the name with it; Windows ignores the case.
+    If (Lowercase(sFileName) = Lowercase(CS_SQLDFConnIdFileName)) Begin
+        Move CS_SQLDFConnIdFileName to sFileName
+    End
+    Set pbDFConnid    of ghoSQLConnectionHandler to True
+    Set psIniFilePath of ghoSQLConnectionHandler to sFolder
+    Set psIniFileName of ghoSQLConnectionHandler to sFileName
+End_Procedure
+
+// The connection of sConnectionID in the connection ini file in use (see SetupSQLConnectionIniFile), with its
+// Encrypt and TrustServerCertificate settings. bError is True when the file has no such connection.
+Function ConnectionIniEntry Global String sConnectionID Returns tSQLConnection
+    tSQLConnection SQLConnection
+
+    Move True to SQLConnection.bError
+    If (ghoSQLConnectionHandler = 0 or Trim(sConnectionID) = "") Begin
+        Function_Return SQLConnection
+    End
+    Get IniFileConnectionID of (phoSQLConnectionIniFile(ghoSQLConnectionHandler)) (Trim(sConnectionID)) to SQLConnection
+    Function_Return SQLConnection
+End_Function
+
+// sConnectionString with its sKey set to sValue: the value of the key (in any case) replaced, or the key added
+// at the end when it is not there. An empty sValue takes the key out.
+Function SetConnectionStringKey Global String sConnectionString String sKey String sValue Returns String
+    String[] asParts asResult
+    String sPart sName
+    Integer iCount iSize iPos
+    Boolean bFound
+
+    Move False to bFound
+    Move (StrSplitToArray(sConnectionString, ";")) to asParts
+    Move (SizeOfArray(asParts)) to iSize
+    For iCount from 0 to (iSize - 1)
+        Move asParts[iCount] to sPart
+        Move (Pos("=", sPart)) to iPos
+        Move sPart to sName
+        If (iPos > 0) Begin
+            Move (Left(sPart, iPos - 1)) to sName
+        End
+        If (Lowercase(Trim(sName)) = Lowercase(sKey)) Begin
+            If (bFound = False and sValue <> "") Begin
+                Move (sKey + "=" + sValue) to asResult[SizeOfArray(asResult)]
+            End
+            Move True to bFound
+        End
+        Else If (Trim(sPart) <> "") Begin
+            Move sPart to asResult[SizeOfArray(asResult)]
+        End
+    Loop
+    If (bFound = False and sValue <> "") Begin
+        Move (sKey + "=" + sValue) to asResult[SizeOfArray(asResult)]
+    End
+    Function_Return (StrJoinFromArray(asResult, ";"))
+End_Function
+
+// The Encrypt and TrustServerCertificate part of an MS SQL connection string: "Encrypt=Optional;TrustServerCertificate=yes".
+// "" when it has none: not MS SQL, or a client older than version 18.
+Function SQLSecurityOptions Global tSQLConnection SQLConnection Returns String
+    String sEncrypt sOptions
+
+    If (SQLConnection.sDriverID <> MSSQLDRV_ID or SQLConnection.iClientVersion < 18) Begin
+        Function_Return ""
+    End
+    Move (SQLEncryptOptionWord(SQLConnection.eEncryptOption)) to sEncrypt
+    Move (SetConnectionStringKey("", CS_SQLIniEncrypt, sEncrypt)) to sOptions
+    Move (SetConnectionStringKey(sOptions, CS_SQLIniTrustServerCertificate, If(SQLConnection.bTrustedCertificate, "yes", "no"))) to sOptions
+    Function_Return sOptions
+End_Function
+
 // Fills a tSQLConnection struct with data from *the current* hoDD SncTable record.
 Function FillSQLConnectionStruct Global Boolean bFrom Handle hoDD Returns tSQLConnection
-    Integer iDbType
-    tSQLConnection SQLConnection
+    Integer iDbType iEncrypt
+    Handle hoDriver
+    tSQLConnection SQLConnection IniConnection
     String sDriverID
 
     If (bFrom = True) Begin
@@ -135,10 +285,37 @@ Function FillSQLConnectionStruct Global Boolean bFrom Handle hoDD Returns tSQLCo
         Get Field_Current_Value of hoDD Field SncTable.ToPv             to SQLConnection.sPassword
         Get Field_Current_Value of hoDD Field SncTable.ToOwner          to SQLConnection.sSchema
     End
+
+    // The Encrypt and "Trust server certificate" settings (MS SQL, client version 18 and up). FromEncrypt/ToEncrypt
+    // hold the Encrypt option + 1: 0 is a record saved before the columns were there, which takes both settings
+    // from its connection in the connection ini file in use (DfConnId.ini or SQLConnections.ini), when it has one.
+    If (sDriverID = MSSQLDRV_ID) Begin
+        If (bFrom = True) Begin
+            Get Field_Current_Value of hoDD Field SncTable.FromEncrypt   to iEncrypt
+            Get Field_Current_Value of hoDD Field SncTable.FromTrustCert to SQLConnection.bTrustedCertificate
+        End
+        Else Begin
+            Get Field_Current_Value of hoDD Field SncTable.ToEncrypt     to iEncrypt
+            Get Field_Current_Value of hoDD Field SncTable.ToTrustCert   to SQLConnection.bTrustedCertificate
+        End
+        If (iEncrypt > 0) Begin
+            Move (iEncrypt - 1) to SQLConnection.eEncryptOption
+            Get CreateDatabaseDriverObject MSSQLDRV_ID to hoDriver
+            Get SQLClientVersionInteger of hoDriver MSSQLDRV_ID to SQLConnection.iClientVersion
+            Send Destroy of hoDriver
+        End
+        Else Begin
+            Move False to SQLConnection.bTrustedCertificate
+            Get ConnectionIniEntry SQLConnection.sConnectionID to IniConnection
+            If (IniConnection.bError = False) Begin
+                Move IniConnection.iClientVersion      to SQLConnection.iClientVersion
+                Move IniConnection.eEncryptOption      to SQLConnection.eEncryptOption
+                Move IniConnection.bTrustedCertificate to SQLConnection.bTrustedCertificate
+            End
+        End
+    End
     
-    Get ConstructConnectionString of ghoSQLConnectionHandler SQLConnection.sDriverID SQLConnection.sServer SQLConnection.sDatabase ;
-    SQLConnection.bTrusted  SQLConnection.sUserID SQLConnection.sPassword ;
-    to SQLConnection.sConnectionString
+    Get ConstructConnectionString of ghoSQLConnectionHandler SQLConnection to SQLConnection.sConnectionString
     Set Private.pSQLConnection of ghoSQLConnectionHandler to SQLConnection
 
     Function_Return SQLConnection
@@ -149,8 +326,17 @@ End_Function
 // must be set to "". Else the auto-login logic of the cDbComboFormDataTable class will attempt to login
 // to a (probably) non-existing table name.
 Function UpdateSncTableRecordFromSQLConnectionStruct Global Boolean bFrom Handle hoDD tSQLConnection SQLConnection Returns Boolean
-    Integer iDbType   
+    Integer iDbType iEncrypt
+    Boolean bTrustCert
     String sServer sDatabase
+
+    // The Encrypt option + 1 (0 = not set: not MS SQL, or a client older than version 18, which has neither setting)
+    Move 0     to iEncrypt
+    Move False to bTrustCert
+    If (SQLConnection.sDriverID = MSSQLDRV_ID and SQLConnection.iClientVersion >= 18 and SQLConnection.eEncryptOption >= 0) Begin
+        Move (SQLConnection.eEncryptOption + 1) to iEncrypt
+        Move SQLConnection.bTrustedCertificate  to bTrustCert
+    End
     
     Move False to Err
     If (bFrom = True) Begin
@@ -168,6 +354,8 @@ Function UpdateSncTableRecordFromSQLConnectionStruct Global Boolean bFrom Handle
         Set Field_Changed_Value of hoDD Field SncTable.FromUser           to SQLConnection.sUserID
         Set Field_Changed_Value of hoDD Field SncTable.FromPv             to SQLConnection.sPassword
         Set Field_Changed_Value of hoDD Field SncTable.FromOwner          to SQLConnection.sSchema
+        Set Field_Changed_Value of hoDD Field SncTable.FromEncrypt        to iEncrypt
+        Set Field_Changed_Value of hoDD Field SncTable.FromTrustCert      to bTrustCert
     End
 
     If (bFrom = False) Begin
@@ -185,6 +373,8 @@ Function UpdateSncTableRecordFromSQLConnectionStruct Global Boolean bFrom Handle
         Set Field_Changed_Value of hoDD Field SncTable.ToUser           to SQLConnection.sUserID
         Set Field_Changed_Value of hoDD Field SncTable.ToPv             to SQLConnection.sPassword
         Set Field_Changed_Value of hoDD Field SncTable.ToOwner          to SQLConnection.sSchema
+        Set Field_Changed_Value of hoDD Field SncTable.ToEncrypt        to iEncrypt
+        Set Field_Changed_Value of hoDD Field SncTable.ToTrustCert      to bTrustCert
     End
 
     Function_Return (Err = False)
@@ -1086,7 +1276,13 @@ Function RDSOpenAsFile Global Handle hoDD Boolean bFrom Boolean bBatch Returns I
                 Move ("SERVER=" + String(sServer) + ";DATABASE=" + sDataBase) to sConnect
             End
             
-            If (bTrusted = True) Begin                
+            // The connection's Encrypt and TrustServerCertificate settings, from the record (see FillSQLConnectionStruct).
+            // A record with none - saved before the columns, and its connection not in the ini file: a Windows login
+            // trusts the server certificate, as before.
+            If (SQLConnection.iClientVersion >= 18) Begin
+                Append sConnect ";" (SQLSecurityOptions(SQLConnection))
+            End
+            Else If (bTrusted = True) Begin                
                 Get Create (RefClass(cDbUpdateMSSQLDriver)) to hoDriver
                 Set Name of hoDriver to "oDbUpdateDatabaseDriver"
                 Set psDriverID of hoDriver to MSSQLDRV_ID

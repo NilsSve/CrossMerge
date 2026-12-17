@@ -79,6 +79,20 @@ Object oDbUpdateHandler is a cDbUpdateHandler
     
     Use DUF_MultipleTables1_1.pkg
 
+    // 1.2 (2026-12-17): MS SQL's connection encryption and "Trust server certificate" settings, per connection.
+    // FromEncrypt/ToEncrypt hold the Encrypt option + 1 (1 Optional, 2 Mandatory, 3 Strict; 0 = not set yet).
+    // A column that is there already is left as it is.
+    Object oDbUpdateVersion1_2 is a cDbUpdateVersion
+        Set pnVersionNumber to 1.2
+        Procedure OnUpdate
+            Boolean bOK
+            Get ApiColumnAdd SncTable.File_Number "FromTrustCert" DF_BCD_DUF 2 0 True "0" to bOK
+            Get ApiColumnAdd SncTable.File_Number "ToTrustCert"   DF_BCD_DUF 2 0 True "0" to bOK
+            Get ApiColumnAdd SncTable.File_Number "FromEncrypt"   DF_BCD_DUF 2 0 True "0" to bOK
+            Get ApiColumnAdd SncTable.File_Number "ToEncrypt"     DF_BCD_DUF 2 0 True "0" to bOK
+        End_Procedure
+    End_Object
+
     Procedure OnPostUpdate
         Integer iRetval iRecords    
         Forward Send OnPostUpdate
@@ -479,6 +493,7 @@ If (SncSys.UseLogin = 1) Begin
     Send Popup of (oPassword_dg(Client_Id(phoMainPanel(ghoApplication))))
 End
 
+Send SetupSQLConnectionIniFile // A DfConnId.ini in use, not DUF's SQLConnections.ini: tell DUF's dialogs so.
 Send Destroy of ghoSplashScreen
 Send Activate of (phoMainView(ghoApplication))    
 //Send Switch_Next_View of (Client_Id(phoMainPanel(ghoApplication)))

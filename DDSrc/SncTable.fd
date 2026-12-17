@@ -67,3 +67,7 @@
 #REPLACE SncTable.DeleteSourceRecords |FN81,65
 #REPLACE SncTable.FromConnectionID |FS81,66
 #REPLACE SncTable.ToConnectionID |FS81,67
+#REPLACE SncTable.FromTrustCert |FN81,68
+#REPLACE SncTable.ToTrustCert |FN81,69
+#REPLACE SncTable.FromEncrypt |FN81,70
+#REPLACE SncTable.ToEncrypt |FN81,71

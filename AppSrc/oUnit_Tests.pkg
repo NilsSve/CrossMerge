@@ -33,4 +33,5 @@ Object oWorkspace_Tests is a cTestFixture
     Use oCheckboxColumnGrid-Tests.pkg
     Use oRDSTreeView-Tests.pkg
     Use oSncSchemRow-Tests.pkg
+    Use oSQLConnectionIni-Tests.pkg
 End_Object
