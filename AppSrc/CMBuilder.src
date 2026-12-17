@@ -93,6 +93,8 @@ Object oDbUpdateHandler is a cDbUpdateHandler
         End_Procedure
     End_Object
 
+    Use DUF_MultipleTables1_3.pkg
+
     Procedure OnPostUpdate
         Integer iRetval iRecords    
         Forward Send OnPostUpdate
